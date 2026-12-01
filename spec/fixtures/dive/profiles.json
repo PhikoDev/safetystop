@@ -1,0 +1,217 @@
+{
+  "description": "Dive model step() fixtures. Profiles expand per RULES.md \u00a7 Dive model. Expected values computed by an independent Python reference of the spec.",
+  "cases": [
+    {
+      "name": "constant 10 m for one game minute uses 10/3 bar",
+      "profile": {
+        "start": 1000,
+        "segments": [
+          {
+            "hold": 20
+          }
+        ]
+      },
+      "expect": {
+        "tMs": 60000,
+        "depthCm": 1000,
+        "airBar": 196.66666666666686,
+        "maxDepthCm": 1000,
+        "ascentRate": 0.0,
+        "ascentLevel": "ok",
+        "ascentViolations": 0,
+        "stopRequired": true,
+        "stopElapsedMs": 0,
+        "stopCompleted": false,
+        "endReason": null,
+        "stopSkipped": false
+      }
+    },
+    {
+      "name": "slow ascent with a full safety stop",
+      "profile": {
+        "start": 1800,
+        "segments": [
+          {
+            "to": 600,
+            "samples": 40
+          },
+          {
+            "hold": 60
+          },
+          {
+            "to": 30,
+            "samples": 19
+          }
+        ]
+      },
+      "expect": {
+        "tMs": 357000,
+        "depthCm": 30,
+        "airBar": 182.5845833333338,
+        "maxDepthCm": 1800,
+        "ascentRate": 5.999999999999999,
+        "ascentLevel": "ok",
+        "ascentViolations": 0,
+        "stopRequired": true,
+        "stopElapsedMs": 180000,
+        "stopCompleted": true,
+        "endReason": "surfaced",
+        "stopSkipped": false
+      }
+    },
+    {
+      "name": "direct ascent skips the safety stop",
+      "profile": {
+        "start": 1500,
+        "segments": [
+          {
+            "hold": 10
+          },
+          {
+            "to": 30,
+            "samples": 49
+          }
+        ]
+      },
+      "expect": {
+        "tMs": 177000,
+        "depthCm": 30,
+        "airBar": 190.70958333333323,
+        "maxDepthCm": 1500,
+        "ascentRate": 5.999999999999999,
+        "ascentLevel": "ok",
+        "ascentViolations": 0,
+        "stopRequired": true,
+        "stopElapsedMs": 21000,
+        "stopCompleted": false,
+        "endReason": "surfaced",
+        "stopSkipped": true
+      }
+    },
+    {
+      "name": "12 m/min ascent is a caution, not a violation",
+      "profile": {
+        "start": 1500,
+        "segments": [
+          {
+            "to": 900,
+            "samples": 10
+          }
+        ]
+      },
+      "expect": {
+        "tMs": 30000,
+        "depthCm": 900,
+        "airBar": 198.16666666666669,
+        "maxDepthCm": 1500,
+        "ascentRate": 11.999999999999998,
+        "ascentLevel": "caution",
+        "ascentViolations": 0,
+        "stopRequired": true,
+        "stopElapsedMs": 0,
+        "stopCompleted": false,
+        "endReason": null,
+        "stopSkipped": false
+      }
+    },
+    {
+      "name": "two rocket ascents count as two violations",
+      "profile": {
+        "start": 2000,
+        "segments": [
+          {
+            "hold": 2
+          },
+          {
+            "to": 500,
+            "samples": 5
+          },
+          {
+            "hold": 2
+          },
+          {
+            "to": 1500,
+            "samples": 5
+          },
+          {
+            "to": 500,
+            "samples": 5
+          }
+        ]
+      },
+      "expect": {
+        "tMs": 57000,
+        "depthCm": 500,
+        "airBar": 196.64583333333337,
+        "maxDepthCm": 2000,
+        "ascentRate": 40.0,
+        "ascentLevel": "violation",
+        "ascentViolations": 2,
+        "stopRequired": true,
+        "stopElapsedMs": 12000,
+        "stopCompleted": false,
+        "endReason": null,
+        "stopSkipped": false
+      }
+    },
+    {
+      "name": "running out of air at 30 m ends the dive",
+      "initialAirBar": 0.9,
+      "profile": {
+        "start": 3000,
+        "segments": [
+          {
+            "hold": 3
+          }
+        ]
+      },
+      "expect": {
+        "tMs": 9000,
+        "depthCm": 3000,
+        "airBar": 0.0,
+        "maxDepthCm": 3000,
+        "ascentRate": 0.0,
+        "ascentLevel": "ok",
+        "ascentViolations": 0,
+        "stopRequired": true,
+        "stopElapsedMs": 0,
+        "stopCompleted": false,
+        "endReason": "outOfAir",
+        "stopSkipped": false
+      }
+    },
+    {
+      "name": "shallow dive under 10 m needs no safety stop",
+      "profile": {
+        "start": 300,
+        "segments": [
+          {
+            "to": 900,
+            "samples": 10
+          },
+          {
+            "hold": 20
+          },
+          {
+            "to": 30,
+            "samples": 29
+          }
+        ]
+      },
+      "expect": {
+        "tMs": 177000,
+        "depthCm": 30,
+        "airBar": 191.9595833333333,
+        "maxDepthCm": 900,
+        "ascentRate": 5.999999999999999,
+        "ascentLevel": "ok",
+        "ascentViolations": 0,
+        "stopRequired": false,
+        "stopElapsedMs": 0,
+        "stopCompleted": false,
+        "endReason": "surfaced",
+        "stopSkipped": false
+      }
+    }
+  ]
+}

@@ -1,0 +1,159 @@
+<script lang="ts">
+	import { T, useTask, useThrelte } from '@threlte/core';
+	import { PerspectiveCamera, Vector3 } from 'three';
+	import { floorY, generateRocks } from '#lib/sim/terrain.ts';
+	import { START_DEPTH_M, type DiveSession } from '#lib/game/session.svelte.ts';
+	import Bubbles from './Bubbles.svelte';
+
+	interface Props {
+		session: DiveSession;
+	}
+
+	let { session }: Props = $props();
+
+	// Tuning, in metres per *real* second. At 1:6 game time, 1.8 m/s straight up is
+	// exactly the 18 m/min violation limit, so cruising upward lands in "caution"
+	// and boosting upward is a violation, like finning hard toward the surface.
+	const CRUISE_SPEED = 1.5;
+	const BOOST_MULTIPLIER = 2.2;
+	/** Gentle BCD-style vertical trim (Space / C): 0.7 m/s = 7 m/min, always safe. */
+	const TRIM_SPEED = 0.7;
+	/** Water drag: how quickly velocity converges to the input (1/s). */
+	const DRAG = 2.5;
+	const LOOK_SENSITIVITY = 0.0022;
+	const BODY_CLEARANCE = 1.0;
+	const WORLD_LIMIT = 65;
+
+	const { renderer } = useThrelte();
+	const rocks = $derived(generateRocks(session.seed));
+
+	let camera = $state<PerspectiveCamera>();
+	const position = new Vector3(0, -START_DEPTH_M, 14);
+	const velocity = new Vector3();
+	let yaw = 0;
+	let pitch = -0.25;
+	let breathPhase = 0;
+	// Polled every frame by the game loop; deliberately not reactive.
+	// eslint-disable-next-line svelte/prefer-svelte-reactivity
+	const keys = new Set<string>();
+
+	const target = new Vector3();
+	const forward = new Vector3();
+	const right = new Vector3();
+	const toRock = new Vector3();
+
+	function onKey(e: KeyboardEvent) {
+		if (e.type === 'keydown') keys.add(e.code);
+		else keys.delete(e.code);
+	}
+
+	function onMouseMove(e: MouseEvent) {
+		if (document.pointerLockElement !== renderer.domElement) return;
+		yaw -= e.movementX * LOOK_SENSITIVITY;
+		pitch = Math.max(-1.45, Math.min(1.45, pitch - e.movementY * LOOK_SENSITIVITY));
+	}
+
+	function requestLock() {
+		if (session.status === 'ready' || session.status === 'paused') {
+			void renderer.domElement.requestPointerLock();
+		}
+	}
+
+	function onLockChange() {
+		if (document.pointerLockElement === renderer.domElement) session.start();
+		else {
+			// Key-ups are missed while unfocused; never resume with a stuck key.
+			keys.clear();
+			session.pause();
+		}
+	}
+
+	$effect(() => {
+		const canvas = renderer.domElement;
+		canvas.addEventListener('click', requestLock);
+		document.addEventListener('pointerlockchange', onLockChange);
+		return () => {
+			canvas.removeEventListener('click', requestLock);
+			document.removeEventListener('pointerlockchange', onLockChange);
+		};
+	});
+
+	// Release the mouse when the dive ends so the end screen is clickable.
+	$effect(() => {
+		if (session.status === 'ended' && document.pointerLockElement) document.exitPointerLock();
+	});
+
+	function axis(positive: string, negative: string) {
+		return (keys.has(positive) ? 1 : 0) - (keys.has(negative) ? 1 : 0);
+	}
+
+	function collide() {
+		position.x = Math.max(-WORLD_LIMIT, Math.min(WORLD_LIMIT, position.x));
+		position.z = Math.max(-WORLD_LIMIT, Math.min(WORLD_LIMIT, position.z));
+		position.y = Math.min(0, position.y);
+
+		const floor = floorY(session.seed, position.x, position.z) + BODY_CLEARANCE;
+		if (position.y < floor) {
+			position.y = floor;
+			velocity.y = Math.max(0, velocity.y);
+		}
+
+		for (const rock of rocks) {
+			toRock.set(...rock.position).sub(position);
+			const minDist = rock.radius + BODY_CLEARANCE * 0.6;
+			const dist = toRock.length();
+			if (dist < minDist && dist > 1e-6) {
+				// Push out along the contact normal and kill velocity into the rock.
+				toRock.divideScalar(dist);
+				position.addScaledVector(toRock, -(minDist - dist));
+				const into = velocity.dot(toRock);
+				if (into > 0) velocity.addScaledVector(toRock, -into);
+			}
+		}
+	}
+
+	useTask((delta) => {
+		if (!camera) return;
+		const swimming = session.status === 'diving';
+
+		if (swimming) {
+			// Swim where you look (pitch included), strafe on the horizontal plane.
+			forward.set(
+				-Math.sin(yaw) * Math.cos(pitch),
+				Math.sin(pitch),
+				-Math.cos(yaw) * Math.cos(pitch)
+			);
+			right.set(Math.cos(yaw), 0, -Math.sin(yaw));
+			const speed =
+				CRUISE_SPEED * (keys.has('ShiftLeft') || keys.has('ShiftRight') ? BOOST_MULTIPLIER : 1);
+
+			target
+				.set(0, 0, 0)
+				.addScaledVector(forward, axis('KeyW', 'KeyS'))
+				.addScaledVector(right, axis('KeyD', 'KeyA'));
+			if (target.lengthSq() > 1) target.normalize();
+			target.multiplyScalar(speed);
+			target.y += axis('Space', 'KeyC') * TRIM_SPEED;
+		} else {
+			target.set(0, 0, 0);
+		}
+
+		// Exponential approach: frame-rate independent drag.
+		velocity.lerp(target, 1 - Math.exp(-DRAG * delta));
+		if (swimming) position.addScaledVector(velocity, delta);
+		collide();
+
+		session.update(delta, -position.y);
+
+		// Breathing bob on the camera only, so it never leaks into the depth samples.
+		breathPhase += delta * ((Math.PI * 2) / 4.5);
+		camera.position.set(position.x, position.y + Math.sin(breathPhase) * 0.04, position.z);
+		camera.rotation.set(pitch, yaw, 0, 'YXZ');
+	});
+</script>
+
+<svelte:window onkeydown={onKey} onkeyup={onKey} onmousemove={onMouseMove} />
+
+<T.PerspectiveCamera makeDefault bind:ref={camera} fov={70} near={0.05} far={200} />
+
+<Bubbles origin={position} active={session.status === 'diving'} depthM={session.liveDepthM} />

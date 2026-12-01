@@ -1,21 +1,32 @@
 {
   "$comment": "Single source of truth for tunable rules. Read by web/src/lib/sim and SafetyStop.Domain. See RULES.md.",
-  "version": 1,
+  "version": 2,
   "time": {
     "gameSecondsPerRealSecond": 6,
     "sampleIntervalGameMs": 3000
-  },
-  "world": {
-    "surfaceY": 0,
-    "metresPerUnit": 1
   },
   "pressure": {
     "surfaceBar": 1,
     "barPerMetre": 0.1
   },
+  "air": {
+    "cylinderLitres": 12,
+    "startBar": 200,
+    "reserveBar": 50,
+    "sacLitresPerMinute": 20
+  },
+  "ascent": {
+    "windowSamples": 2,
+    "cautionMetresPerMinute": 9,
+    "violationMetresPerMinute": 18
+  },
   "safetyStop": {
-    "depthM": 5,
-    "toleranceM": 1,
-    "requiredGameSeconds": 180
+    "requiredAfterMaxDepthCm": 1000,
+    "minDepthCm": 400,
+    "maxDepthCm": 600,
+    "requiredGameMs": 180000
+  },
+  "surface": {
+    "surfacedAtDepthCm": 50
   }
 }

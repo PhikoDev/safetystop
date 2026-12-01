@@ -1,35 +1,27 @@
 <script lang="ts">
 	import { T, useThrelte } from '@threlte/core';
-	import { OrbitControls } from '@threlte/extras';
 	import { BackSide, Color, FogExp2 } from 'three';
+	import type { DiveSession } from '#lib/game/session.svelte.ts';
 	import Seafloor from './Seafloor.svelte';
 	import LightRays from './LightRays.svelte';
 	import MarineSnow from './MarineSnow.svelte';
+	import Diver from './Diver.svelte';
 
 	interface Props {
-		seed: number;
+		session: DiveSession;
 	}
 
-	let { seed }: Props = $props();
+	let { session }: Props = $props();
 
 	/** Water colour doubles as background and fog colour so distance dissolves into blue. */
 	const WATER = '#0e5a73';
 
-	const { scene } = useThrelte();
+	const { scene, camera } = useThrelte();
 	scene.background = new Color(WATER);
 	scene.fog = new FogExp2(WATER, 0.045);
 </script>
 
-<!-- Phase 1: free-look camera. Phase 2 replaces this with the diver controller. -->
-<T.PerspectiveCamera makeDefault position={[0, -8, 14]} fov={65} near={0.1} far={200}>
-	<OrbitControls
-		target={[0, -12, 0]}
-		enableDamping
-		maxDistance={40}
-		minDistance={4}
-		maxPolarAngle={Math.PI * 0.85}
-	/>
-</T.PerspectiveCamera>
+<Diver {session} />
 
 <!-- Sunlight filtered through water: cyan sky light, deep-blue bounce from below. -->
 <T.HemisphereLight args={['#9fe8ff', '#0a2a3a', 1.4]} />
@@ -41,6 +33,6 @@
 	<T.MeshBasicMaterial color="#7fd6ea" side={BackSide} transparent opacity={0.6} />
 </T.Mesh>
 
-<Seafloor {seed} />
+<Seafloor seed={session.seed} />
 <LightRays />
-<MarineSnow />
+<MarineSnow center={$camera.position} />

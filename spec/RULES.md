@@ -5,13 +5,19 @@ C# server (`api/src/SafetyStop.Domain`). Both implementations must produce **ide
 results for every fixture in `spec/fixtures/`. Change a rule here first, then update
 `constants.json`, the fixtures, and both implementations in the same commit.
 
+All numbers below refer to keys in [`constants.json`](constants.json).
+
 ## Conventions
 
-- **Units:** metres, bar, game-milliseconds. 1 world unit = 1 m; the surface is `y = 0`, depth = `-y`.
+- **Units:** metres, bar, litres, game-milliseconds. 1 world unit = 1 m; the surface is `y = 0`,
+  depth = `-y`.
 - **Game time:** 1 real second = `time.gameSecondsPerRealSecond` (6) game seconds.
-  A 3-minute safety stop therefore takes 30 real seconds.
-- **Integers at boundaries:** timestamps are integer game-ms; scores are integers.
-  Rounding happens only where this spec says so.
+  A 3-minute safety stop therefore takes 30 real seconds. All rates in this spec are per
+  **game** minute, which makes real-world limits (e.g. 18 m/min) directly usable.
+- **Integers at boundaries:** sample timestamps are integer game-ms, depths are integer
+  centimetres, scores are integers. Floating-point values (air, rates) are IEEE-754 doubles
+  computed with the exact operation order given here, so both languages agree bit-for-bit.
+- **Integer division / interpolation** truncates toward zero (JS `Math.trunc`, C# `/` on ints).
 
 ## PRNG
 
@@ -19,16 +25,75 @@ results for every fixture in `spec/fixtures/`. Change a rule here first, then up
 integers) and `next() / 2^32` as a double in `[0, 1)`.
 Fixture: `fixtures/prng/mulberry32.json`.
 
-## Pressure and air  *(Phase 2)*
+## Dive model
 
-Ambient pressure `P(d) = surfaceBar + barPerMetre × d`. Air consumption scales with `P`.
-Exact integration rule and SAC rate to be specified in Phase 2.
+The dive is a **pure state machine stepped once per sample**. The client samples the diver's
+depth every `time.sampleIntervalGameMs` (3000 game-ms = 0.5 real s) and feeds it to `step`.
+The server replays the same `step` over the submitted samples. Rendering, input and
+interpolation for display are client-only and never affect the model.
 
-## Ascent rate  *(Phase 2)*
+### State
 
-## Safety stop  *(Phase 2)*
+| Field | Type | Initial |
+|---|---|---|
+| `tMs` | int, game-ms since dive start | `0` |
+| `depthCm` | int, last sampled depth | the first sample |
+| `recentDepthsCm` | int[], last `ascent.windowSamples + 1` samples, newest last | `[first]` |
+| `airBar` | double | `air.startBar` |
+| `maxDepthCm` | int | the first sample |
+| `ascentRate` | double, m/min, positive = ascending | `0` |
+| `ascentLevel` | `ok` \| `caution` \| `violation` | `ok` |
+| `ascentViolations` | int | `0` |
+| `stopRequired` | bool | `false` |
+| `stopElapsedMs` | int | `0` |
+| `stopCompleted` | bool | `false` |
+| `endReason` | `null` \| `surfaced` \| `outOfAir` | `null` |
 
-Continuous `requiredGameSeconds` within `depthM ± toleranceM` before surfacing.
+### `step(state, depthCm)`
+
+Stepping an ended dive is an error. Otherwise, in this order:
+
+1. **Time.** `dt = sampleIntervalGameMs`; `tMs += dt`.
+2. **Air.** Mean depth over the interval, then ambient pressure, then consumption
+   (trapezoid rule):
+   ```
+   meanDepthM = (prevDepthCm + depthCm) / 200
+   pressureBar = surfaceBar + barPerMetre * meanDepthM
+   usedBar = (sacLitresPerMinute / cylinderLitres) * pressureBar * (dt / 60000)
+   airBar = airBar - usedBar
+   ```
+3. **Depth bookkeeping.** `depthCm = depthCm`; append to `recentDepthsCm` (keep the newest
+   `windowSamples + 1`); `maxDepthCm = max(maxDepthCm, depthCm)`.
+4. **Ascent rate** over the window `n = len(recentDepthsCm) - 1` (0 on the first sample):
+   ```
+   ascentRate = (oldest - newest) / 100 / (n * dt / 60000)      // m/min; 0 if n = 0
+   ```
+   `ascentLevel` = `violation` if `ascentRate > violationMetresPerMinute`, else `caution` if
+   `> cautionMetresPerMinute`, else `ok`. Entering `violation` from another level increments
+   `ascentViolations` (a sustained fast ascent counts once).
+5. **Safety stop.** If `maxDepthCm >= requiredAfterMaxDepthCm`, `stopRequired = true`.
+   If required and not completed and `minDepthCm <= depthCm <= maxDepthCm`:
+   `stopElapsedMs += dt`; if `stopElapsedMs >= requiredGameMs`, `stopCompleted = true`.
+   Time outside the band pauses the timer; it never resets.
+6. **End.** If `airBar <= 0`: `airBar = 0`, `endReason = outOfAir`. Otherwise if
+   `depthCm <= surfacedAtDepthCm`: `endReason = surfaced`.
+
+Derived: `stopSkipped = endReason = surfaced && stopRequired && !stopCompleted`.
+
+Fixtures: `fixtures/dive/*.json`. Each case gives a depth **profile** as segments that both
+test suites expand into samples:
+
+```jsonc
+{ "start": 200, "segments": [ { "to": 1500, "samples": 10 }, { "hold": 20 } ] }
+```
+
+- `start`: first sample (depth cm).
+- `{ "to": d, "samples": n }`: n samples, linear from the previous depth to `d`;
+  sample `i` (1..n) = `prev + trunc((d - prev) * i / n)`.
+- `{ "hold": n }`: n samples at the previous depth.
+
+A case may set `initialAirBar` (default `air.startBar`). Expectations give `airBar`
+(compared within `1e-9`) and every other state field exactly, plus the derived `stopSkipped`.
 
 ## Photo scoring  *(Phase 3)*
 

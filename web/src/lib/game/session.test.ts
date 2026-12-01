@@ -1,0 +1,46 @@
+import { describe, expect, it } from 'vitest';
+import { DiveSession } from './session.svelte';
+import { SAMPLE_MS } from '#lib/sim/constants.ts';
+
+/** Feeds one sample's worth of real time (0.5 s at 1:6) as 60 fps frames. */
+function advanceOneSample(s: DiveSession, depthM: number) {
+	for (let i = 0; i < 30; i++) s.update(1 / 60, depthM);
+}
+
+describe('DiveSession', () => {
+	it('ignores frames until the dive starts, and while paused', () => {
+		const s = new DiveSession(1);
+		s.update(1, 10);
+		expect(s.dive.tMs).toBe(0);
+		s.start();
+		s.pause();
+		s.update(1, 10);
+		expect(s.samplesCm).toHaveLength(1);
+	});
+
+	it('turns variable frames into fixed samples', () => {
+		const s = new DiveSession(1);
+		s.start();
+		// 60 frames of 1/60 s = 1 real s = 6 game s = 2 samples
+		for (let i = 0; i < 60; i++) s.update(1 / 60, 12.345);
+		expect(s.samplesCm).toEqual([300, 1235, 1235]);
+		expect(s.dive.tMs).toBe(2 * SAMPLE_MS);
+	});
+
+	it('clamps long frames so a background tab does not fast-forward', () => {
+		const s = new DiveSession(1);
+		s.start();
+		s.update(30, 10);
+		expect(s.dive.tMs).toBeLessThanOrEqual(SAMPLE_MS);
+	});
+
+	it('ends when the diver surfaces', () => {
+		const s = new DiveSession(1);
+		s.start();
+		advanceOneSample(s, 0.2);
+		expect(s.status).toBe('ended');
+		expect(s.dive.endReason).toBe('surfaced');
+		advanceOneSample(s, 5);
+		expect(s.samplesCm).toHaveLength(2);
+	});
+});
