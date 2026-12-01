@@ -1,0 +1,93 @@
+{
+  "$comment": "Species catalog shared by the game and the API (seeded into Postgres in Phase 4). Points by rarity: common 10, uncommon 30, rare 60, legendary 150.",
+  "species": [
+    {
+      "id": "bluestripe-snapper",
+      "name": "Bluestripe snapper",
+      "scientificName": "Lutjanus kasmira",
+      "rarity": "common",
+      "points": 10,
+      "depthMinM": 3,
+      "depthMaxM": 60,
+      "behaviour": "school",
+      "fact": "Forms dense daytime schools around reef structures. It was introduced to Hawaii in the 1950s and is now one of the most common fish there."
+    },
+    {
+      "id": "blue-green-chromis",
+      "name": "Blue-green chromis",
+      "scientificName": "Chromis viridis",
+      "rarity": "common",
+      "points": 10,
+      "depthMinM": 1,
+      "depthMaxM": 20,
+      "behaviour": "school",
+      "fact": "Hovers in shimmering clouds above branching corals and dives into the branches for cover the moment a threat appears."
+    },
+    {
+      "id": "bigeye-trevally",
+      "name": "Bigeye trevally",
+      "scientificName": "Caranx sexfasciatus",
+      "rarity": "uncommon",
+      "points": 30,
+      "depthMinM": 3,
+      "depthMaxM": 90,
+      "behaviour": "school",
+      "fact": "By day it forms slowly circling schools of hundreds of fish; at night the school breaks up and the trevallies hunt alone."
+    },
+    {
+      "id": "green-sea-turtle",
+      "name": "Green sea turtle",
+      "scientificName": "Chelonia mydas",
+      "rarity": "uncommon",
+      "points": 30,
+      "depthMinM": 0,
+      "depthMaxM": 40,
+      "behaviour": "turtle",
+      "fact": "Named for the greenish colour of its body fat, not its shell, a result of its adult diet of seagrass and algae."
+    },
+    {
+      "id": "hawksbill-turtle",
+      "name": "Hawksbill turtle",
+      "scientificName": "Eretmochelys imbricata",
+      "rarity": "rare",
+      "points": 60,
+      "depthMinM": 0,
+      "depthMaxM": 40,
+      "behaviour": "turtle",
+      "fact": "Feeds mostly on sponges, many of which are toxic to other animals, using its narrow, bird-like beak to reach into reef crevices."
+    },
+    {
+      "id": "day-octopus",
+      "name": "Day octopus",
+      "scientificName": "Octopus cyanea",
+      "rarity": "rare",
+      "points": 60,
+      "depthMinM": 0,
+      "depthMaxM": 25,
+      "behaviour": "octopus",
+      "fact": "Hunts in daylight and can change both colour and skin texture in a fraction of a second to vanish against the reef."
+    },
+    {
+      "id": "reef-manta-ray",
+      "name": "Reef manta ray",
+      "scientificName": "Mobula alfredi",
+      "rarity": "legendary",
+      "points": 150,
+      "depthMinM": 0,
+      "depthMaxM": 60,
+      "behaviour": "manta",
+      "fact": "Has one of the largest brain-to-body ratios of any fish. Individuals can be told apart by the unique spot pattern on their bellies."
+    },
+    {
+      "id": "spotted-eagle-ray",
+      "name": "Spotted eagle ray",
+      "scientificName": "Aetobatus ocellatus",
+      "rarity": "rare",
+      "points": 60,
+      "depthMinM": 1,
+      "depthMaxM": 60,
+      "behaviour": "safetyStopBonus",
+      "fact": "Digs clams and snails out of the sand with its duck-bill snout and crushes their shells with plate-like teeth."
+    }
+  ]
+}

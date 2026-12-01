@@ -1,6 +1,6 @@
 {
   "$comment": "Single source of truth for tunable rules. Read by web/src/lib/sim and SafetyStop.Domain. See RULES.md.",
-  "version": 2,
+  "version": 3,
   "time": {
     "gameSecondsPerRealSecond": 6,
     "sampleIntervalGameMs": 3000
@@ -28,5 +28,37 @@
   },
   "surface": {
     "surfacedAtDepthCm": 50
+  },
+  "photo": {
+    "recycleGameMs": 6000,
+    "tooCloseCm": 100,
+    "tooClosePct": 50,
+    "idealMaxCm": 400,
+    "maxCm": 800,
+    "farMinPct": 25,
+    "centeredPermille": 150,
+    "goodFramingPermille": 400,
+    "goodFramingPct": 70,
+    "poorFramingPct": 40
+  },
+  "score": {
+    "ascentViolationPenalty": 50,
+    "stopCompletedBonus": 50,
+    "stopSkippedPenalty": 100,
+    "outOfAirDivisor": 2
+  },
+  "spawns": {
+    "seedXor": 1540483477,
+    "schools": 3,
+    "schoolSpecies": ["bluestripe-snapper", "blue-green-chromis", "bigeye-trevally"],
+    "octopuses": 2,
+    "hawksbillChance": 0.25,
+    "mantaFirstPassMinMs": 120000,
+    "mantaFirstPassSlots": 6,
+    "mantaSlotMs": 60000,
+    "mantaPassDurationMs": 240000,
+    "mantaPassIntervalMs": 360000,
+    "mantaMaxPasses": 2,
+    "bonusAfterStopElapsedMs": 60000
   }
 }

@@ -6,6 +6,9 @@
 	import LightRays from './LightRays.svelte';
 	import MarineSnow from './MarineSnow.svelte';
 	import Diver from './Diver.svelte';
+	import Photographer from './Photographer.svelte';
+	import Creatures from './creatures/Creatures.svelte';
+	import { createCreatures } from '#lib/creatures/world.ts';
 
 	interface Props {
 		session: DiveSession;
@@ -16,12 +19,17 @@
 	/** Water colour doubles as background and fog colour so distance dissolves into blue. */
 	const WATER = '#0e5a73';
 
+	// svelte-ignore state_referenced_locally
+	const creatures = createCreatures(session.seed);
+
 	const { scene, camera } = useThrelte();
 	scene.background = new Color(WATER);
 	scene.fog = new FogExp2(WATER, 0.045);
 </script>
 
 <Diver {session} />
+<Photographer {session} {creatures} />
+<Creatures {session} {creatures} />
 
 <!-- Sunlight filtered through water: cyan sky light, deep-blue bounce from below. -->
 <T.HemisphereLight args={['#9fe8ff', '#0a2a3a', 1.4]} />

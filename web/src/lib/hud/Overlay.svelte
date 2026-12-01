@@ -2,6 +2,7 @@
 	import { resolve } from '$app/paths';
 	import type { DiveSession } from '#lib/game/session.svelte.ts';
 	import { stopSkipped } from '#lib/sim/dive.ts';
+	import { species } from '#lib/sim/species.ts';
 	import { formatClock } from './format.ts';
 
 	interface Props {
@@ -20,6 +21,22 @@
 					? 'Skipped'
 					: 'Incomplete'
 	);
+
+	const score = $derived(session.score);
+	/** Best shot per instance, the ones that actually scored, best first. */
+	const gallery = $derived.by(() => {
+		// Local scratch map inside a derived; not reactive state.
+		// eslint-disable-next-line svelte/prefer-svelte-reactivity
+		const best = new Map<string, (typeof session.shots)[number]>();
+		for (const shot of session.shots) {
+			const id = shot.event?.instanceId;
+			if (!id || shot.grade.points === 0) continue;
+			const prev = best.get(id);
+			if (!prev || shot.grade.points > prev.grade.points) best.set(id, shot);
+		}
+		return [...best.values()].sort((a, b) => b.grade.points - a.grade.points);
+	});
+	const signed = (n: number) => (n > 0 ? `+${n}` : `${n}`);
 </script>
 
 {#if session.status === 'ready'}
@@ -32,14 +49,21 @@
 			<dd>look</dd>
 			<dt>W A S D</dt>
 			<dd>swim (you swim where you look)</dd>
+			<dt>Click / F</dt>
+			<dd>take a photo</dd>
 			<dt>Shift</dt>
-			<dd>kick harder</dd>
+			<dd>kick harder (scares wildlife)</dd>
+			<dt>Alt</dt>
+			<dd>careful, slow approach</dd>
 			<dt>Space / C</dt>
 			<dd>gentle up / down</dd>
 			<dt>Esc</dt>
 			<dd>pause</dd>
 		</dl>
-		<p class="hint">Watch your air. Ascend slower than 9 m/min. Don't skip the stop.</p>
+		<p class="hint">
+			Photograph rare creatures up close and centred. Watch your air, ascend slower than 9 m/min,
+			and don't skip the stop.
+		</p>
 	</div>
 {:else if session.status === 'paused'}
 	<div class="screen passthrough">
@@ -49,15 +73,46 @@
 {:else if session.status === 'ended'}
 	<div class="screen">
 		<h2>{dive.endReason === 'outOfAir' ? 'Out of air' : 'Back on the boat'}</h2>
+		<p class="final"><span>{score.total}</span> points</p>
 		<dl class="summary">
+			<dt>Photos</dt>
+			<dd>{signed(score.photoTotal)}</dd>
+			{#if score.ascentPenalty}
+				<dt>Fast ascents ×{dive.ascentViolations}</dt>
+				<dd class="bad">−{score.ascentPenalty}</dd>
+			{/if}
+			{#if score.stopAdjustment}
+				<dt>Safety stop</dt>
+				<dd class:bad={score.stopAdjustment < 0} class:good={score.stopAdjustment > 0}>
+					{signed(score.stopAdjustment)}
+				</dd>
+			{/if}
+			{#if score.outOfAirPenalty}
+				<dt>Out of air (½)</dt>
+				<dd class="bad">−{score.outOfAirPenalty}</dd>
+			{/if}
+		</dl>
+		{#if gallery.length}
+			<ul class="gallery">
+				{#each gallery as shot (shot.tMs)}
+					{@const info = species(shot.event!.speciesId)}
+					<li>
+						<img src={shot.thumbnail} alt="Photo of a {info.name}" />
+						<span>{info.name}</span>
+						<b>{shot.grade.points}</b>
+					</li>
+				{/each}
+			</ul>
+		{:else}
+			<p class="hint">No scoring photos this time. Get closer, and approach slowly.</p>
+		{/if}
+		<dl class="summary stats">
 			<dt>Dive time</dt>
 			<dd>{formatClock(dive.tMs)}</dd>
 			<dt>Max depth</dt>
 			<dd>{(dive.maxDepthCm / 100).toFixed(1)} m</dd>
 			<dt>Air left</dt>
 			<dd>{Math.round(dive.airBar)} bar</dd>
-			<dt>Fast ascents</dt>
-			<dd class:bad={dive.ascentViolations > 0}>{dive.ascentViolations}</dd>
 			<dt>Safety stop</dt>
 			<dd class:bad={stopResult === 'Skipped'}>{stopResult}</dd>
 		</dl>
@@ -83,6 +138,10 @@
 		color: #e6fbff;
 		font-family: system-ui, sans-serif;
 		background: radial-gradient(ellipse at center, rgb(4 20 28 / 0.35), rgb(4 20 28 / 0.8));
+	}
+	.screen:not(.passthrough) {
+		overflow-y: auto;
+		place-content: safe center;
 	}
 	.passthrough {
 		pointer-events: none;
@@ -137,6 +196,64 @@
 	}
 	.summary .bad {
 		color: #f87171;
+	}
+	.summary .good {
+		color: #5eead4;
+	}
+	.summary dd {
+		text-align: right;
+	}
+	.stats {
+		font-size: 0.85rem;
+		opacity: 0.8;
+	}
+	.final {
+		margin: 0;
+		font-size: 1rem;
+		opacity: 0.85;
+	}
+	.final span {
+		font:
+			700 2.6rem/1 ui-monospace,
+			Menlo,
+			monospace;
+		color: #5eead4;
+	}
+	.gallery {
+		display: grid;
+		grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr));
+		gap: 0.6rem;
+		width: min(40rem, 90vw);
+		margin: 0.25rem 0;
+		padding: 0;
+		list-style: none;
+	}
+	.gallery li {
+		position: relative;
+		overflow: hidden;
+		border-radius: 10px;
+		background: rgb(4 20 28 / 0.6);
+		font-size: 0.75rem;
+		text-align: left;
+	}
+	.gallery img {
+		display: block;
+		width: 100%;
+		aspect-ratio: 16 / 9;
+		object-fit: cover;
+	}
+	.gallery span {
+		display: block;
+		padding: 0.3rem 0.5rem;
+	}
+	.gallery b {
+		position: absolute;
+		top: 0.3rem;
+		right: 0.3rem;
+		padding: 0.05rem 0.4rem;
+		border-radius: 6px;
+		background: rgb(4 20 28 / 0.75);
+		color: #5eead4;
 	}
 	.actions {
 		display: flex;

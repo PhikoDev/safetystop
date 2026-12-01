@@ -2,7 +2,7 @@
 	import { T, useTask, useThrelte } from '@threlte/core';
 	import { PerspectiveCamera, Vector3 } from 'three';
 	import { floorY, generateRocks } from '#lib/sim/terrain.ts';
-	import { START_DEPTH_M, type DiveSession } from '#lib/game/session.svelte.ts';
+	import type { DiveSession } from '#lib/game/session.svelte.ts';
 	import Bubbles from './Bubbles.svelte';
 
 	interface Props {
@@ -16,6 +16,8 @@
 	// and boosting upward is a violation, like finning hard toward the surface.
 	const CRUISE_SPEED = 1.5;
 	const BOOST_MULTIPLIER = 2.2;
+	/** Alt/Option: slow, careful approach (0.6 m/s), slow enough not to spook the octopus. */
+	const CAREFUL_MULTIPLIER = 0.4;
 	/** Gentle BCD-style vertical trim (Space / C): 0.7 m/s = 7 m/min, always safe. */
 	const TRIM_SPEED = 0.7;
 	/** Water drag: how quickly velocity converges to the input (1/s). */
@@ -28,10 +30,10 @@
 	const rocks = $derived(generateRocks(session.seed));
 
 	let camera = $state<PerspectiveCamera>();
-	const position = new Vector3(0, -START_DEPTH_M, 14);
-	const velocity = new Vector3();
-	let yaw = 0;
-	let pitch = -0.25;
+	// Pose lives on the session so creatures (and scripted tests) can read it.
+	// svelte-ignore state_referenced_locally
+	const diver = session.diver;
+	const { position, velocity } = diver;
 	let breathPhase = 0;
 	// Polled every frame by the game loop; deliberately not reactive.
 	// eslint-disable-next-line svelte/prefer-svelte-reactivity
@@ -43,14 +45,16 @@
 	const toRock = new Vector3();
 
 	function onKey(e: KeyboardEvent) {
+		// Alt would focus the browser menu bar on Windows; Space would scroll.
+		if (e.code.startsWith('Alt') || e.code === 'Space') e.preventDefault();
 		if (e.type === 'keydown') keys.add(e.code);
 		else keys.delete(e.code);
 	}
 
 	function onMouseMove(e: MouseEvent) {
 		if (document.pointerLockElement !== renderer.domElement) return;
-		yaw -= e.movementX * LOOK_SENSITIVITY;
-		pitch = Math.max(-1.45, Math.min(1.45, pitch - e.movementY * LOOK_SENSITIVITY));
+		diver.yaw -= e.movementX * LOOK_SENSITIVITY;
+		diver.pitch = Math.max(-1.45, Math.min(1.45, diver.pitch - e.movementY * LOOK_SENSITIVITY));
 	}
 
 	function requestLock() {
@@ -116,6 +120,7 @@
 		if (!camera) return;
 		const swimming = session.status === 'diving';
 
+		const { yaw, pitch } = diver;
 		if (swimming) {
 			// Swim where you look (pitch included), strafe on the horizontal plane.
 			forward.set(
@@ -125,7 +130,12 @@
 			);
 			right.set(Math.cos(yaw), 0, -Math.sin(yaw));
 			const speed =
-				CRUISE_SPEED * (keys.has('ShiftLeft') || keys.has('ShiftRight') ? BOOST_MULTIPLIER : 1);
+				CRUISE_SPEED *
+				(keys.has('ShiftLeft') || keys.has('ShiftRight')
+					? BOOST_MULTIPLIER
+					: keys.has('AltLeft') || keys.has('AltRight')
+						? CAREFUL_MULTIPLIER
+						: 1);
 
 			target
 				.set(0, 0, 0)

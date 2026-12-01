@@ -95,6 +95,70 @@ test suites expand into samples:
 A case may set `initialAirBar` (default `air.startBar`). Expectations give `airBar`
 (compared within `1e-9`) and every other state field exactly, plus the derived `stopSkipped`.
 
-## Photo scoring  *(Phase 3)*
+## Species
+
+[`species.json`](species.json) is the catalog: id, names, rarity, `points`, depth band and a
+field-guide fact. Ids are stable; scoring and the spawn table refer to them.
+
+## Spawn table
+
+Which creature instances exist on a reef, derived only from the seed so the server can check
+that a photographed instance existed. **Where** creatures swim is client-only and not part of
+the contract. All randomness comes from one PRNG, consumed in exactly this order:
+
+```
+rng = mulberry32((seed XOR spawns.seedXor) as uint32)
+pick(n) = floor(rng() * n)
+
+for i in 0 until spawns.schools:            school-{i}   species = schoolSpecies[pick(len)]
+turtle-0: species = rng() < hawksbillChance ? hawksbill-turtle : green-sea-turtle
+for i in 0 until spawns.octopuses:          octopus-{i}  day-octopus     (no PRNG draw)
+manta-0:  first = mantaFirstPassMinMs + pick(mantaFirstPassSlots) * mantaSlotMs
+          passes = 1 + pick(mantaMaxPasses)
+          windows[k] = [first + k * mantaPassIntervalMs, that + mantaPassDurationMs]
+eagle-ray-0: spotted-eagle-ray, appears only during the safety stop, once the stop timer
+          has reached bonusAfterStopElapsedMs (no PRNG draw)
+```
+
+Fixture: `fixtures/spawns/tables.json`.
+
+## Photo scoring
+
+A photo event is `{ tMs, instanceId, speciesId, distanceCm, centerOffsetPermille, state }`.
+`centerOffsetPermille` is `round(1000 × max(|ndcX|, |ndcY|))` of the subject in the frame
+(0 = dead centre, 1000 = frame edge); `state` is `calm`, `fleeing` or `hidden`.
+
+```
+photoPoints(e):
+  if e.state != calm: 0                               // fleeing or hidden never counts
+  d = e.distanceCm
+  distPct  = d < tooCloseCm  ? tooClosePct
+           : d <= idealMaxCm ? 100
+           : d <= maxCm      ? 100 - trunc((d - idealMaxCm) * (100 - farMinPct) / (maxCm - idealMaxCm))
+           : 0
+  o = e.centerOffsetPermille
+  framePct = o <= centeredPermille ? 100 : o <= goodFramingPermille ? goodFramingPct : poorFramingPct
+  trunc(species.points * distPct * framePct / 10000)
+```
+
+Photos are processed in log order. A photo taken less than `photo.recycleGameMs` after the
+previous **accepted** photo is ignored (the strobe is recycling). Only the best photo of each
+instance counts.
+
+## Dive score
+
+```
+photoTotal      = Σ best photoPoints per instance
+ascentPenalty   = score.ascentViolationPenalty × ascentViolations
+stopAdjustment  = endReason = surfaced and stopCompleted        → +stopCompletedBonus
+                  endReason = surfaced and stopRequired (skipped) → −stopSkippedPenalty
+                  otherwise                                      → 0
+subtotal        = max(0, photoTotal − ascentPenalty + stopAdjustment)
+total           = endReason = outOfAir ? trunc(subtotal / outOfAirDivisor) : subtotal
+outOfAirPenalty = subtotal − total
+```
+
+While the dive is still running (`endReason = null`) the same formula gives the live score.
+Fixture: `fixtures/scoring/cases.json`.
 
 ## Dive-log validation  *(Phase 4)*

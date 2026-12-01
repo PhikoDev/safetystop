@@ -44,3 +44,34 @@ describe('DiveSession', () => {
 		expect(s.samplesCm).toHaveLength(2);
 	});
 });
+
+describe('DiveSession photos', () => {
+	const subject = {
+		instanceId: 'manta-0',
+		speciesId: 'reef-manta-ray',
+		distanceCm: 300,
+		centerOffsetPermille: 0,
+		state: 'calm' as const
+	};
+
+	it('logs photos with game time and enforces the strobe recycle, misses included', () => {
+		const s = new DiveSession(1);
+		s.start();
+		advanceOneSample(s, 10);
+		const miss = s.takePhoto(null, 'thumb');
+		expect(miss?.event).toBeNull();
+		expect(s.takePhoto(subject, 'thumb')).toBeNull(); // still recycling
+		advanceOneSample(s, 10);
+		advanceOneSample(s, 10);
+		const hit = s.takePhoto(subject, 'thumb');
+		expect(hit?.grade.points).toBe(150);
+		expect(s.photos).toHaveLength(1);
+		expect(s.photos[0].tMs).toBe(hit?.tMs);
+		expect(s.shots).toHaveLength(2);
+		expect(s.score.total).toBe(150);
+	});
+
+	it('cannot shoot before the dive starts', () => {
+		expect(new DiveSession(1).takePhoto(subject, 'thumb')).toBeNull();
+	});
+});

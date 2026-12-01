@@ -4,6 +4,9 @@
 	import DiveComputer from '#lib/hud/DiveComputer.svelte';
 	import Alerts from '#lib/hud/Alerts.svelte';
 	import Overlay from '#lib/hud/Overlay.svelte';
+	import Viewfinder from '#lib/hud/Viewfinder.svelte';
+	import PhotoCard from '#lib/hud/PhotoCard.svelte';
+	import ScoreBadge from '#lib/hud/ScoreBadge.svelte';
 	import { DiveSession } from '#lib/game/session.svelte.ts';
 	import type { PageProps } from './$types';
 
@@ -29,12 +32,14 @@
 	</Canvas>
 
 	{#if session.status === 'diving'}
-		<div class="reticle" aria-hidden="true"></div>
+		<Viewfinder {session} />
 	{/if}
 
 	{#if session.status !== 'ready'}
 		<DiveComputer {session} />
 		<Alerts {session} />
+		<ScoreBadge {session} />
+		<PhotoCard {session} />
 	{/if}
 
 	<Overlay {session} />
@@ -51,17 +56,6 @@
 		background: #0e5a73;
 		touch-action: none;
 		overflow: hidden;
-	}
-	.reticle {
-		position: absolute;
-		left: 50%;
-		top: 50%;
-		width: 18px;
-		height: 18px;
-		translate: -50% -50%;
-		border: 1.5px solid rgb(230 251 255 / 0.55);
-		border-radius: 50%;
-		pointer-events: none;
 	}
 	.seed {
 		position: absolute;

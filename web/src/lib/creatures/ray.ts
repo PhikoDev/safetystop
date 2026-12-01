@@ -1,0 +1,127 @@
+import { Vector3 } from 'three';
+import { RULES } from '#lib/sim/constants.ts';
+import type { CreatureState } from '#lib/sim/scoring.ts';
+import { approachSpeed, type Creature, type CreatureKind, type WorldContext } from './types';
+
+const FLEE_RADIUS = 4.5;
+const FLEE_TRIGGER_SPEED = 1.8;
+const FLEE_SECONDS = 4;
+
+interface Pass {
+	from: Vector3;
+	to: Vector3;
+	startMs: number;
+	durationMs: number;
+}
+
+/**
+ * Rays glide past on a straight, gently undulating line that is planned relative to
+ * the diver when the pass begins, so the player actually gets to see them. A fast
+ * approach makes them bank away (fleeing photos don't count).
+ *
+ * Manta: appears during the seed's spawn windows (game time).
+ * Eagle ray: one pass once the safety-stop timer reaches the bonus threshold.
+ */
+export class Ray implements Creature {
+	state: CreatureState = 'calm';
+	present = false;
+	readonly position = new Vector3();
+	readonly heading = new Vector3(0, 0, 1);
+	/** Sideways escape offset that builds up while fleeing. */
+	readonly #veer = new Vector3();
+	#pass: Pass | null = null;
+	#done = new Set<number>();
+	#fleeTimer = 0;
+	readonly #subjects: Vector3[] = [this.position];
+	readonly #tmp = new Vector3();
+
+	constructor(
+		readonly id: string,
+		readonly speciesId: string,
+		readonly kind: Extract<CreatureKind, 'manta' | 'eagleRay'>,
+		readonly windows: readonly [number, number][],
+		readonly rand: () => number
+	) {}
+
+	update(dt: number, ctx: WorldContext) {
+		if (!this.#pass) this.#maybeStartPass(ctx);
+		const pass = this.#pass;
+		if (!pass) {
+			this.present = false;
+			return;
+		}
+
+		const p = (ctx.gameMs - pass.startMs) / pass.durationMs;
+		if (p >= 1) {
+			this.#pass = null;
+			this.present = false;
+			this.#veer.set(0, 0, 0);
+			return;
+		}
+		this.present = true;
+
+		this.heading.subVectors(pass.to, pass.from).normalize();
+		this.position.lerpVectors(pass.from, pass.to, p);
+		this.position.y += Math.sin(p * Math.PI * 3) * 0.6;
+
+		const close = ctx.diverPosition.distanceTo(this.position) < FLEE_RADIUS;
+		if (
+			close &&
+			approachSpeed(ctx.diverPosition, ctx.diverVelocity, this.position) > FLEE_TRIGGER_SPEED
+		) {
+			this.#fleeTimer = FLEE_SECONDS;
+		}
+		this.#fleeTimer = Math.max(0, this.#fleeTimer - dt);
+		this.state = this.#fleeTimer > 0 ? 'fleeing' : 'calm';
+		if (this.state === 'fleeing') {
+			this.#tmp.subVectors(this.position, ctx.diverPosition).setY(0.5).normalize();
+			this.#veer.addScaledVector(this.#tmp, dt * 2.5);
+		}
+		this.position.add(this.#veer);
+		this.position.y = Math.min(-1.5, this.position.y);
+	}
+
+	#maybeStartPass(ctx: WorldContext) {
+		if (this.kind === 'manta') {
+			const i = this.windows.findIndex(([s, e]) => ctx.gameMs >= s && ctx.gameMs < e);
+			if (i < 0 || this.#done.has(i)) return;
+			this.#done.add(i);
+			const [start, end] = this.windows[i];
+			this.#plan(ctx, start, end - start, 32, 8, 0);
+		} else {
+			if (this.#done.size > 0 || !ctx.stopActive) return;
+			if (ctx.stopElapsedMs < RULES.spawns.bonusAfterStopElapsedMs) return;
+			this.#done.add(0);
+			// ~20 real seconds at 1:6 → 120 000 game-ms; passes below the diver at the stop.
+			this.#plan(ctx, ctx.gameMs, 120_000, 16, 6, -1.8);
+		}
+	}
+
+	/** Straight pass from one side of the diver to the other, offset sideways. */
+	#plan(
+		ctx: WorldContext,
+		startMs: number,
+		durationMs: number,
+		half: number,
+		side: number,
+		dy: number
+	) {
+		const angle = this.rand() * Math.PI * 2;
+		const dir = new Vector3(Math.cos(angle), 0, Math.sin(angle));
+		const lateral = new Vector3(-dir.z, 0, dir.x).multiplyScalar(
+			side * (this.rand() < 0.5 ? -1 : 1)
+		);
+		const base = ctx.diverPosition.clone().add(lateral);
+		base.y = Math.min(-2, ctx.diverPosition.y + dy);
+		this.#pass = {
+			from: base.clone().addScaledVector(dir, -half),
+			to: base.clone().addScaledVector(dir, half),
+			startMs,
+			durationMs
+		};
+	}
+
+	subjects() {
+		return this.#subjects;
+	}
+}

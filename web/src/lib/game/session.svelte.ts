@@ -1,5 +1,7 @@
-import { createDive, step, type DiveState } from '#lib/sim/dive.ts';
-import { GAME_MS_PER_REAL_MS, SAMPLE_MS } from '#lib/sim/constants.ts';
+import { Vector3 } from 'three';
+import { createDive, inStopBand, step, type DiveState } from '#lib/sim/dive.ts';
+import { GAME_MS_PER_REAL_MS, RULES, SAMPLE_MS } from '#lib/sim/constants.ts';
+import { gradePhoto, scoreDive, type PhotoEvent, type PhotoGrade } from '#lib/sim/scoring.ts';
 
 export type SessionStatus = 'ready' | 'diving' | 'paused' | 'ended';
 
@@ -8,9 +10,27 @@ const MAX_FRAME_REAL_S = 0.1;
 
 export const START_DEPTH_M = 3;
 
+export interface Shot {
+	/** null = nothing in frame: uses the strobe, but isn't part of the dive log. */
+	event: PhotoEvent | null;
+	grade: PhotoGrade;
+	/** Game-ms when the shutter fired. */
+	tMs: number;
+	/** Small JPEG data URL for the photo card and end-of-dive gallery. */
+	thumbnail: string;
+}
+
+/** What the viewfinder would credit right now (drives the reticle's focus state). */
+export interface Focus {
+	speciesId: string;
+	points: number;
+	state: PhotoEvent['state'];
+}
+
 /**
  * Bridges the per-frame world (variable dt, float depth) and the dive model
- * (fixed samples, integer cm). Owns the dive log that Phase 4 submits to the API.
+ * (fixed samples, integer cm). Owns the dive log (depth samples + photo events)
+ * that Phase 4 submits to the API.
  *
  * Reactive fields use Svelte 5 runes in a class, so the HUD (outside the Threlte
  * canvas) and the scene (inside it) share one instance without a store.
@@ -24,10 +44,27 @@ export class DiveSession {
 	/** Game-ms including the partial sample in progress, for a smooth clock. */
 	displayTimeMs = $state(0);
 
+	photos = $state.raw<PhotoEvent[]>([]);
+	shots = $state.raw<Shot[]>([]);
+	focus = $state.raw<Focus | null>(null);
+	score = $derived(scoreDive(this.photos, this.dive));
+
+	/**
+	 * Diver pose and motion, written by the diver controller every frame and read by
+	 * creatures (shyness) and the camera. Deliberately not reactive: 60 Hz writes.
+	 */
+	readonly diver = {
+		position: new Vector3(0, -START_DEPTH_M, 14),
+		velocity: new Vector3(),
+		yaw: 0,
+		pitch: -0.25
+	};
+
 	readonly seed: number;
 	/** Every depth sample in cm, starting at t = 0. The dive log's backbone. */
 	readonly samplesCm: number[];
 	#accumulatorMs = 0;
+	#lastShutterMs = -Infinity;
 
 	constructor(seed: number) {
 		this.seed = seed;
@@ -40,6 +77,44 @@ export class DiveSession {
 
 	pause() {
 		if (this.status === 'diving') this.status = 'paused';
+	}
+
+	/** Game time for events: whole game-ms, monotonic. */
+	get gameTimeMs() {
+		return Math.floor(this.displayTimeMs);
+	}
+
+	/** Safety stop in progress right now (drives the bonus eagle ray). */
+	get stopActive() {
+		const d = this.dive;
+		return d.stopRequired && !d.stopCompleted && inStopBand(Math.round(this.liveDepthM * 100));
+	}
+
+	/**
+	 * Strobe recycle, enforced on every shutter press (misses included), which keeps
+	 * logged photos at least `recycleGameMs` apart, as the server requires.
+	 */
+	canShoot() {
+		return (
+			this.status === 'diving' && this.gameTimeMs - this.#lastShutterMs >= RULES.photo.recycleGameMs
+		);
+	}
+
+	/** Fires the shutter; returns the shot, or null if the strobe is still recycling. */
+	takePhoto(subject: Omit<PhotoEvent, 'tMs'> | null, thumbnail: string): Shot | null {
+		if (!this.canShoot()) return null;
+		const tMs = this.gameTimeMs;
+		this.#lastShutterMs = tMs;
+		const event: PhotoEvent | null = subject && { ...subject, tMs };
+		const shot: Shot = {
+			event,
+			tMs,
+			grade: event ? gradePhoto(event) : { points: 0, distancePct: 0, framingPct: 0 },
+			thumbnail
+		};
+		if (event) this.photos = [...this.photos, event];
+		this.shots = [...this.shots, shot];
+		return shot;
 	}
 
 	/** Called every frame by the diver controller. */

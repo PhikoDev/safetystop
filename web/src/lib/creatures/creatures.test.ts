@@ -1,0 +1,154 @@
+import { describe, expect, it } from 'vitest';
+import { PerspectiveCamera, Vector3 } from 'three';
+import { mulberry32 } from '#lib/sim/prng.ts';
+import { RULES } from '#lib/sim/constants.ts';
+import { Octopus } from './octopus';
+import { School } from './school';
+import { Ray } from './ray';
+import { createCreatures } from './world';
+import { evaluateShot } from './photo';
+import type { WorldContext } from './types';
+
+function ctx(over: Partial<WorldContext> = {}): WorldContext {
+	return {
+		diverPosition: new Vector3(0, -5, 10),
+		diverVelocity: new Vector3(),
+		gameMs: 0,
+		stopActive: false,
+		stopElapsedMs: 0,
+		time: 0,
+		...over
+	};
+}
+
+/** Diver 4 m away from the origin along +z, swimming toward it at `speed` m/s. */
+function approaching(speed: number) {
+	return ctx({ diverPosition: new Vector3(0, -5, 4), diverVelocity: new Vector3(0, 0, -speed) });
+}
+
+describe('octopus', () => {
+	const make = () =>
+		new Octopus('octopus-0', 'day-octopus', new Vector3(0, -5, 0), new Vector3(0, 0, 1), '#555');
+
+	it('stays out for a slow, patient approach', () => {
+		const o = make();
+		for (let i = 0; i < 60; i++) o.update(1 / 60, approaching(0.6));
+		expect(o.state).toBe('calm');
+	});
+
+	it('hides when the diver rushes in, then re-emerges once left alone', () => {
+		const o = make();
+		o.update(1 / 60, approaching(1.6));
+		expect(o.state).toBe('hidden');
+		const away = ctx({ diverPosition: new Vector3(0, -5, 20) });
+		for (let i = 0; i < 60 * 9; i++) o.update(1 / 60, away);
+		expect(o.state).toBe('calm');
+	});
+
+	it('ignores fast swimmers who are not coming toward it', () => {
+		const o = make();
+		const passing = ctx({
+			diverPosition: new Vector3(0, -5, 4),
+			diverVelocity: new Vector3(2, 0, 0)
+		});
+		o.update(1 / 60, passing);
+		expect(o.state).toBe('calm');
+	});
+});
+
+describe('school', () => {
+	it('scatters when charged and settles again', () => {
+		const s = new School('school-0', 'bigeye-trevally', 1, new Vector3(0, -8, 0), mulberry32(1));
+		// At t = 0 the wander path puts the school centre at home + (0, 0, 7).
+		const charge = ctx({
+			diverPosition: new Vector3(0, -8, 11),
+			diverVelocity: new Vector3(0, 0, -3)
+		});
+		s.update(1 / 60, charge);
+		expect(s.state).toBe('fleeing');
+		const away = ctx({ diverPosition: new Vector3(0, -8, 40), time: 1 });
+		for (let i = 0; i < 60 * 6; i++) s.update(1 / 60, away);
+		expect(s.state).toBe('calm');
+	});
+});
+
+describe('rays', () => {
+	it('the manta only shows up inside its spawn windows', () => {
+		const m = new Ray('manta-0', 'reef-manta-ray', 'manta', [[120_000, 360_000]], mulberry32(3));
+		m.update(1 / 60, ctx({ gameMs: 100_000 }));
+		expect(m.present).toBe(false);
+		m.update(1 / 60, ctx({ gameMs: 130_000 }));
+		expect(m.present).toBe(true);
+		m.update(1 / 60, ctx({ gameMs: 370_000 }));
+		expect(m.present).toBe(false);
+	});
+
+	it('the eagle ray waits for the safety stop, and passes only once', () => {
+		const r = new Ray('eagle-ray-0', 'spotted-eagle-ray', 'eagleRay', [], mulberry32(4));
+		const bonusAt = RULES.spawns.bonusAfterStopElapsedMs;
+		r.update(1 / 60, ctx({ gameMs: 500_000, stopActive: false, stopElapsedMs: bonusAt }));
+		expect(r.present).toBe(false);
+		r.update(1 / 60, ctx({ gameMs: 500_000, stopActive: true, stopElapsedMs: bonusAt - 3000 }));
+		expect(r.present).toBe(false);
+		r.update(1 / 60, ctx({ gameMs: 500_000, stopActive: true, stopElapsedMs: bonusAt }));
+		expect(r.present).toBe(true);
+		r.update(1 / 60, ctx({ gameMs: 700_000, stopActive: true, stopElapsedMs: bonusAt }));
+		expect(r.present).toBe(false);
+		r.update(1 / 60, ctx({ gameMs: 701_000, stopActive: true, stopElapsedMs: bonusAt }));
+		expect(r.present).toBe(false);
+	});
+});
+
+describe('evaluateShot', () => {
+	function cameraAt(position: Vector3, lookAt: Vector3) {
+		const cam = new PerspectiveCamera(70, 16 / 9, 0.05, 200);
+		cam.position.copy(position);
+		cam.lookAt(lookAt);
+		return cam;
+	}
+
+	it('credits the centred subject with distance and framing', () => {
+		const o = new Octopus(
+			'octopus-0',
+			'day-octopus',
+			new Vector3(0, -5.3, 0),
+			new Vector3(),
+			'#555'
+		);
+		const shot = evaluateShot(cameraAt(new Vector3(0, -5, 3), new Vector3(0, -5, 0)), [o]);
+		expect(shot?.creature.id).toBe('octopus-0');
+		expect(shot?.distanceCm).toBe(300);
+		expect(shot?.centerOffsetPermille).toBeLessThan(50);
+		expect(shot?.grade.points).toBe(60);
+	});
+
+	it('ignores subjects behind the camera or out of range', () => {
+		const o = new Octopus(
+			'octopus-0',
+			'day-octopus',
+			new Vector3(0, -5.3, 0),
+			new Vector3(),
+			'#555'
+		);
+		expect(evaluateShot(cameraAt(new Vector3(0, -5, 3), new Vector3(0, -5, 10)), [o])).toBeNull();
+		expect(evaluateShot(cameraAt(new Vector3(0, -5, 30), new Vector3(0, -5, 0)), [o])).toBeNull();
+	});
+});
+
+describe('createCreatures', () => {
+	it('builds one creature per spawn-table entry, deterministically', () => {
+		const a = createCreatures(20261201);
+		expect(a.map((c) => c.id)).toEqual([
+			'school-0',
+			'school-1',
+			'school-2',
+			'turtle-0',
+			'octopus-0',
+			'octopus-1',
+			'manta-0',
+			'eagle-ray-0'
+		]);
+		const b = createCreatures(20261201);
+		expect(a[3].subjects()[0]).toEqual(b[3].subjects()[0]);
+	});
+});
