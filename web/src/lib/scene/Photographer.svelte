@@ -3,6 +3,7 @@
 	import type { DiveSession } from '#lib/game/session.svelte.ts';
 	import type { Creature } from '#lib/creatures/types.ts';
 	import { evaluateShot } from '#lib/creatures/photo.ts';
+	import { obstacles as reefObstacles } from '#lib/reef/layout.ts';
 
 	interface Props {
 		session: DiveSession;
@@ -12,6 +13,8 @@
 	let { session, creatures }: Props = $props();
 
 	const { renderer, scene, camera } = useThrelte();
+	// svelte-ignore state_referenced_locally
+	const obstacles = reefObstacles(session.seed);
 
 	const THUMB_W = 320;
 	const THUMB_H = 180;
@@ -49,7 +52,7 @@
 
 	function shoot() {
 		if (!session.canShoot()) return;
-		const candidate = evaluateShot(camera.current, creatures);
+		const candidate = evaluateShot(camera.current, creatures, obstacles);
 		const thumbnail = captureThumbnail();
 		session.takePhoto(
 			candidate
@@ -83,7 +86,7 @@
 			if (session.focus) session.focus = null;
 			return;
 		}
-		const c = evaluateShot(camera.current, creatures);
+		const c = evaluateShot(camera.current, creatures, obstacles);
 		const next = c
 			? { speciesId: c.creature.speciesId, points: c.grade.points, state: c.state }
 			: null;
@@ -99,7 +102,8 @@
 
 	// Dev-only handles for scripted browser checks (aim the camera, trigger the shutter).
 	$effect(() => {
-		if (import.meta.env.DEV) Object.assign(window, { __creatures: creatures, __shoot: shoot });
+		if (import.meta.env.DEV)
+			Object.assign(window, { __creatures: creatures, __shoot: shoot, __renderer: renderer });
 	});
 </script>
 

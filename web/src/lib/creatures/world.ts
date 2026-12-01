@@ -2,13 +2,12 @@ import { Vector3 } from 'three';
 import { mulberry32 } from '#lib/sim/prng.ts';
 import { spawnTable } from '#lib/sim/spawns.ts';
 import { floorY, generateRocks } from '#lib/sim/terrain.ts';
+import { rockCamouflage } from '#lib/reef/layout.ts';
 import { School } from './school';
 import { Turtle } from './turtle';
 import { Octopus } from './octopus';
 import { Ray } from './ray';
 import type { Creature, WorldContext } from './types';
-
-export const ROCK_COLORS = ['#5d6b6a', '#6f6152', '#4f5f63', '#7a6a58'];
 
 /** Client-only placement stream; *where* creatures live is not part of the server contract. */
 const PLACEMENT_XOR = 0x0c0ffee5;
@@ -39,7 +38,7 @@ export function createCreatures(seed: number): Creature[] {
 			const x = rock.position[0] + facing.x * (rock.radius + 0.35);
 			const z = rock.position[2] + facing.z * (rock.radius + 0.35);
 			const position = new Vector3(x, floorY(seed, x, z) + 0.1, z);
-			return new Octopus(id, speciesId, position, facing, ROCK_COLORS[rock.colorIndex]);
+			return new Octopus(id, speciesId, position, facing, rockCamouflage(rock.colorIndex));
 		}
 		if (entry.windows) return new Ray(id, speciesId, 'manta', entry.windows, rand);
 		return new Ray(id, speciesId, 'eagleRay', [], rand);

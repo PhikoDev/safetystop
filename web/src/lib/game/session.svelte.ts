@@ -42,6 +42,8 @@ export interface Focus {
  */
 export class DiveSession {
 	status = $state<SessionStatus>('ready');
+	/** Models and reef geometry loaded; the dive can't start before (invisible animals). */
+	assetsReady = $state(false);
 	/** Model state; replaced wholesale on every sample, hence `$state.raw`. */
 	dive = $state.raw<DiveState>(createDive(Math.round(START_DEPTH_M * 100)));
 	/** Continuous depth for display; the model only sees sampled, rounded values. */
@@ -77,6 +79,7 @@ export class DiveSession {
 	}
 
 	start() {
+		if (!this.assetsReady) return;
 		if (this.status === 'ready' || this.status === 'paused') this.status = 'diving';
 	}
 

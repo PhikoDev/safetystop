@@ -50,3 +50,7 @@ pnpm test:api                              # xUnit (needs the .NET 10 SDK)
 The API's database tests need a Postgres they may create databases on, e.g. the compose one:
 `SAFETYSTOP_TEST_POSTGRES="Host=localhost;Port=5433;Username=safetystop;Password=safetystop;Database=postgres" pnpm test:api`.
 Without it they're skipped locally (CI always runs them).
+
+## Credits
+
+3D models: the [Polyfork Coral Reef kit](https://polyfork.dev/kit/coral-reef-a7128a) (CC BY 4.0) and a manta ray by [Quaternius](https://quaternius.com) (CC0), compressed and in places simplified for the web. Per-model credits and changes: [`web/static/models/CREDITS.md`](web/static/models/CREDITS.md).

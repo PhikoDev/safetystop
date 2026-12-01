@@ -133,6 +133,23 @@ describe('evaluateShot', () => {
 		expect(evaluateShot(cameraAt(new Vector3(0, -5, 3), new Vector3(0, -5, 10)), [o])).toBeNull();
 		expect(evaluateShot(cameraAt(new Vector3(0, -5, 30), new Vector3(0, -5, 0)), [o])).toBeNull();
 	});
+
+	it('cannot see through a coral head, but an octopus against its own rock is fine', () => {
+		const o = new Octopus(
+			'octopus-0',
+			'day-octopus',
+			new Vector3(0, -5.3, 0),
+			new Vector3(),
+			'#555'
+		);
+		const cam = cameraAt(new Vector3(0, -5, 4), new Vector3(0, -5, 0));
+		const between = { x: 0, y: -5.1, z: 2, radius: 1 };
+		const behind = { x: 0, y: -5.3, z: -1, radius: 1.3 };
+		expect(evaluateShot(cam, [o], [between])).toBeNull();
+		expect(evaluateShot(cam, [o], [behind])?.creature.id).toBe('octopus-0');
+		const beside = { x: 3, y: -5, z: 2, radius: 1 };
+		expect(evaluateShot(cam, [o], [beside])?.creature.id).toBe('octopus-0');
+	});
 });
 
 describe('createCreatures', () => {

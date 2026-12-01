@@ -1,7 +1,8 @@
 <script lang="ts">
 	import { T, useTask, useThrelte } from '@threlte/core';
 	import { PerspectiveCamera, Vector3 } from 'three';
-	import { floorY, generateRocks } from '#lib/sim/terrain.ts';
+	import { floorY } from '#lib/sim/terrain.ts';
+	import { obstacles as reefObstacles } from '#lib/reef/layout.ts';
 	import { MAX_FRAME_REAL_S, type DiveSession } from '#lib/game/session.svelte.ts';
 	import Bubbles from './Bubbles.svelte';
 
@@ -27,7 +28,8 @@
 	const WORLD_LIMIT = 65;
 
 	const { renderer } = useThrelte();
-	const rocks = $derived(generateRocks(session.seed));
+	// Rocks, coral heads, pinnacles and arch legs: everything solid on the reef.
+	const obstacles = $derived(reefObstacles(session.seed));
 
 	let camera = $state<PerspectiveCamera>();
 	// Pose lives on the session so creatures (and scripted tests) can read it.
@@ -58,6 +60,7 @@
 	}
 
 	function requestLock() {
+		if (!session.assetsReady) return;
 		if (session.status === 'ready' || session.status === 'paused') {
 			void renderer.domElement.requestPointerLock();
 		}
@@ -102,9 +105,9 @@
 			velocity.y = Math.max(0, velocity.y);
 		}
 
-		for (const rock of rocks) {
-			toRock.set(...rock.position).sub(position);
-			const minDist = rock.radius + BODY_CLEARANCE * 0.6;
+		for (const o of obstacles) {
+			toRock.set(o.x, o.y, o.z).sub(position);
+			const minDist = o.radius + BODY_CLEARANCE * 0.6;
 			const dist = toRock.length();
 			if (dist < minDist && dist > 1e-6) {
 				// Push out along the contact normal and kill velocity into the rock.

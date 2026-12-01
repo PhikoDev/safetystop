@@ -7,14 +7,35 @@ export interface SchoolLook {
 	count: number;
 	/** Fish length in metres (stylised: real chromis are ~8 cm and would be invisible). */
 	size: number;
-	color: string;
+	/** Body shape: 'deep' (tall, laterally flat) or 'long' (torpedo). */
+	model: 'deep' | 'long';
+	/** The model's dark and light tones are remapped onto these colours. */
+	palette: [dark: string, light: string];
 	cruise: number;
 }
 
 export const SCHOOL_LOOKS: Record<string, SchoolLook> = {
-	'blue-green-chromis': { count: 42, size: 0.18, color: '#5fd3c6', cruise: 0.9 },
-	'bluestripe-snapper': { count: 30, size: 0.34, color: '#f2c230', cruise: 1.0 },
-	'bigeye-trevally': { count: 22, size: 0.6, color: '#b9c4cc', cruise: 1.3 }
+	'blue-green-chromis': {
+		count: 42,
+		size: 0.18,
+		model: 'deep',
+		palette: ['#2f9a8f', '#9ff5e6'],
+		cruise: 0.9
+	},
+	'bluestripe-snapper': {
+		count: 30,
+		size: 0.34,
+		model: 'long',
+		palette: ['#2a64d6', '#ffd43a'],
+		cruise: 1.0
+	},
+	'bigeye-trevally': {
+		count: 22,
+		size: 0.6,
+		model: 'deep',
+		palette: ['#8d9ba8', '#eef4f7'],
+		cruise: 1.3
+	}
 };
 
 const FLEE_RADIUS = 5;

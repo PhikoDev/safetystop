@@ -44,7 +44,11 @@
 	<!-- pointer-events: none → the click lands on the canvas, which takes the pointer lock. -->
 	<div class="screen passthrough">
 		<h1>Safety Stop</h1>
-		<p class="cta">Click to dive</p>
+		{#if session.assetsReady}
+			<p class="cta">Click to dive</p>
+		{:else}
+			<p class="cta loading">Loading the reef…</p>
+		{/if}
 		<dl class="controls">
 			<dt>Mouse</dt>
 			<dd>look</dd>
@@ -167,6 +171,10 @@
 		color: #0e5a73;
 		font-weight: 600;
 		animation: pulse 2s ease-in-out infinite;
+	}
+	.cta.loading {
+		animation: none;
+		opacity: 0.7;
 	}
 	.hint {
 		margin: 0;

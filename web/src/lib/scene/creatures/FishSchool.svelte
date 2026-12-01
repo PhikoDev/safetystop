@@ -1,16 +1,18 @@
 <script lang="ts">
 	import { T, useTask } from '@threlte/core';
 	import {
+		BufferAttribute,
 		Color,
 		DoubleSide,
 		DynamicDrawUsage,
 		InstancedMesh,
 		MeshStandardMaterial,
 		Object3D,
-		Vector3
+		Vector3,
+		type BufferGeometry
 	} from 'three';
-	import { fishGeometry } from '#lib/creatures/meshes.ts';
 	import type { School } from '#lib/creatures/school.ts';
+	import { ANIMALS, staticGeometry } from '../models.ts';
 
 	interface Props {
 		school: School;
@@ -19,31 +21,62 @@
 	let { school }: Props = $props();
 
 	/**
-	 * One instanced draw call per school. Each fish faces along its velocity and wags
-	 * its whole body; a faster fish wags faster.
+	 * One instanced draw call per school, using a ~400-triangle version of the reef-fish
+	 * model. Each fish faces along its velocity and wags; a faster fish wags faster.
 	 */
 	// svelte-ignore state_referenced_locally
 	const { fish, look } = school;
-	const mesh = new InstancedMesh(
-		fishGeometry(),
-		new MeshStandardMaterial({ flatShading: true, side: DoubleSide, roughness: 0.6 }),
-		fish.length
-	);
-	mesh.instanceMatrix.setUsage(DynamicDrawUsage);
-	mesh.frustumCulled = false;
+	let mesh = $state.raw<InstancedMesh>();
 
-	// Slight per-fish colour variation so the school doesn't look cloned.
-	const base = new Color(look.color);
-	const tint = new Color();
-	fish.forEach((f, i) =>
-		mesh.setColorAt(i, tint.copy(base).offsetHSL(0, 0, (f.phase / 6.28 - 0.5) * 0.12))
-	);
+	void staticGeometry(look.model === 'deep' ? ANIMALS.schoolDeep : ANIMALS.schoolLong).then((g) => {
+		const geometry = normalise(g);
+		recolour(geometry, new Color(look.palette[0]), new Color(look.palette[1]));
+		const m = new InstancedMesh(
+			geometry,
+			new MeshStandardMaterial({
+				vertexColors: true,
+				flatShading: true,
+				side: DoubleSide,
+				roughness: 0.55
+			}),
+			fish.length
+		);
+		m.instanceMatrix.setUsage(DynamicDrawUsage);
+		m.frustumCulled = false;
+		// Slight per-fish brightness variation so the school doesn't look cloned.
+		const shade = new Color();
+		fish.forEach((f, i) => m.setColorAt(i, shade.setScalar(0.88 + (f.phase / 6.28) * 0.12)));
+		mesh = m;
+	});
+
+	/** Unit length along +Z, centred on the body, so `look.size` is the fish length. */
+	function normalise(g: BufferGeometry) {
+		g.computeBoundingBox();
+		const box = g.boundingBox!;
+		const centre = box.getCenter(new Vector3());
+		g.translate(-centre.x, -centre.y, -centre.z);
+		g.scale(1 / (box.max.z - box.min.z), 1 / (box.max.z - box.min.z), 1 / (box.max.z - box.min.z));
+		return g;
+	}
+
+	/** Keeps the model's pattern (its light/dark structure) but in this species' colours. */
+	function recolour(g: BufferGeometry, dark: Color, light: Color) {
+		const c = g.getAttribute('color') as BufferAttribute;
+		const out = new Color();
+		for (let i = 0; i < c.count; i++) {
+			const l = 0.2126 * c.getX(i) + 0.7152 * c.getY(i) + 0.0722 * c.getZ(i);
+			const t = Math.min(1, Math.max(0, (l - 0.03) / 0.5));
+			out.copy(dark).lerp(light, t * t * (3 - 2 * t));
+			c.setXYZ(i, out.r, out.g, out.b);
+		}
+	}
 
 	const dummy = new Object3D();
 	const ahead = new Vector3();
 	let time = 0;
 
 	useTask((delta) => {
+		if (!mesh) return;
 		time += delta;
 		for (let i = 0; i < fish.length; i++) {
 			const f = fish[i];
@@ -59,4 +92,6 @@
 	});
 </script>
 
-<T is={mesh} />
+{#if mesh}
+	<T is={mesh} />
+{/if}

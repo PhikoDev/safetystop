@@ -7,9 +7,15 @@ function advanceOneSample(s: DiveSession, depthM: number) {
 	for (let i = 0; i < 30; i++) s.update(1 / 60, depthM);
 }
 
+/** Sessions in tests skip asset loading. */
+function ready(s: DiveSession) {
+	s.assetsReady = true;
+	return s;
+}
+
 describe('DiveSession', () => {
 	it('ignores frames until the dive starts, and while paused', () => {
-		const s = new DiveSession(1);
+		const s = ready(new DiveSession(1));
 		s.update(1, 10);
 		expect(s.dive.tMs).toBe(0);
 		s.start();
@@ -19,7 +25,7 @@ describe('DiveSession', () => {
 	});
 
 	it('turns variable frames into fixed samples', () => {
-		const s = new DiveSession(1);
+		const s = ready(new DiveSession(1));
 		s.start();
 		// 60 frames of 1/60 s = 1 real s = 6 game s = 2 samples
 		for (let i = 0; i < 60; i++) s.update(1 / 60, 12.345);
@@ -28,14 +34,14 @@ describe('DiveSession', () => {
 	});
 
 	it('clamps long frames so a background tab does not fast-forward', () => {
-		const s = new DiveSession(1);
+		const s = ready(new DiveSession(1));
 		s.start();
 		s.update(30, 10);
 		expect(s.dive.tMs).toBeLessThanOrEqual(SAMPLE_MS);
 	});
 
 	it('ends when the diver surfaces', () => {
-		const s = new DiveSession(1);
+		const s = ready(new DiveSession(1));
 		s.start();
 		advanceOneSample(s, 0.2);
 		expect(s.status).toBe('ended');
@@ -55,7 +61,7 @@ describe('DiveSession photos', () => {
 	};
 
 	it('logs photos with game time and enforces the strobe recycle, misses included', () => {
-		const s = new DiveSession(1);
+		const s = ready(new DiveSession(1));
 		s.start();
 		advanceOneSample(s, 10);
 		const miss = s.takePhoto(null, 'thumb');
@@ -72,6 +78,15 @@ describe('DiveSession photos', () => {
 	});
 
 	it('cannot shoot before the dive starts', () => {
-		expect(new DiveSession(1).takePhoto(subject, 'thumb')).toBeNull();
+		expect(ready(new DiveSession(1)).takePhoto(subject, 'thumb')).toBeNull();
+	});
+
+	it('does not start before the reef has loaded', () => {
+		const s = new DiveSession(1);
+		s.start();
+		expect(s.status).toBe('ready');
+		s.assetsReady = true;
+		s.start();
+		expect(s.status).toBe('diving');
 	});
 });
