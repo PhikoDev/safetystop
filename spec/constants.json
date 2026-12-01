@@ -1,0 +1,21 @@
+{
+  "$comment": "Single source of truth for tunable rules. Read by web/src/lib/sim and SafetyStop.Domain. See RULES.md.",
+  "version": 1,
+  "time": {
+    "gameSecondsPerRealSecond": 6,
+    "sampleIntervalGameMs": 3000
+  },
+  "world": {
+    "surfaceY": 0,
+    "metresPerUnit": 1
+  },
+  "pressure": {
+    "surfaceBar": 1,
+    "barPerMetre": 0.1
+  },
+  "safetyStop": {
+    "depthM": 5,
+    "toleranceM": 1,
+    "requiredGameSeconds": 180
+  }
+}

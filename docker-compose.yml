@@ -1,0 +1,32 @@
+# Local dev: `docker compose up` → Postgres on :5433, API on :5080.
+# The SvelteKit app runs on the host (`pnpm dev`) for fast HMR.
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: safetystop
+      POSTGRES_USER: safetystop
+      POSTGRES_PASSWORD: safetystop
+    ports:
+      - "127.0.0.1:5433:5432"  # 5433 on the host to avoid clashing with other local Postgres
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U safetystop -d safetystop"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  api:
+    build: ./api
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      ConnectionStrings__Postgres: Host=db;Port=5432;Database=safetystop;Username=safetystop;Password=safetystop
+    ports:
+      - "127.0.0.1:5080:8080"
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  pgdata:

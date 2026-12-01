@@ -1,0 +1,9 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/SafetyStop.Api/SafetyStop.Api.csproj" />
+    <Project Path="src/SafetyStop.Domain/SafetyStop.Domain.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/SafetyStop.Tests/SafetyStop.Tests.csproj" />
+  </Folder>
+</Solution>

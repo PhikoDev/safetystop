@@ -1,0 +1,3 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Pure domain logic: no ASP.NET, no EF. Settings come from ../../Directory.Build.props. -->
+</Project>

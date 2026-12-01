@@ -1,0 +1,14 @@
+{
+  "name": "safetystop",
+  "private": true,
+  "packageManager": "pnpm@11.24.0",
+  "scripts": {
+    "dev": "pnpm --filter web dev",
+    "build": "pnpm --filter web build",
+    "test": "pnpm --filter web test && pnpm test:api",
+    "test:api": "cd api && dotnet test",
+    "lint": "pnpm --filter web lint && pnpm --filter web check",
+    "stack": "docker compose up -d --build",
+    "stack:down": "docker compose down"
+  }
+}
