@@ -17,16 +17,29 @@ services:
       timeout: 3s
       retries: 20
 
+  # One-shot: applies EF migrations, then exits. The api waits for it to succeed,
+  # the same release-step pattern the Fly.io deploy uses.
+  migrate:
+    build: &api-build
+      context: .
+      dockerfile: api/Dockerfile
+    command: ["--migrate"]
+    environment:
+      ConnectionStrings__Postgres: Host=db;Port=5432;Database=safetystop;Username=safetystop;Password=safetystop
+    depends_on:
+      db:
+        condition: service_healthy
+
   api:
-    build: ./api
+    build: *api-build
     environment:
       ASPNETCORE_ENVIRONMENT: Development
       ConnectionStrings__Postgres: Host=db;Port=5432;Database=safetystop;Username=safetystop;Password=safetystop
     ports:
       - "127.0.0.1:5080:8080"
     depends_on:
-      db:
-        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
 
 volumes:
   pgdata:

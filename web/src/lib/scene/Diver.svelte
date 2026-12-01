@@ -2,7 +2,7 @@
 	import { T, useTask, useThrelte } from '@threlte/core';
 	import { PerspectiveCamera, Vector3 } from 'three';
 	import { floorY, generateRocks } from '#lib/sim/terrain.ts';
-	import type { DiveSession } from '#lib/game/session.svelte.ts';
+	import { MAX_FRAME_REAL_S, type DiveSession } from '#lib/game/session.svelte.ts';
 	import Bubbles from './Bubbles.svelte';
 
 	interface Props {
@@ -116,8 +116,10 @@
 		}
 	}
 
-	useTask((delta) => {
+	useTask((frameDelta) => {
 		if (!camera) return;
+		// Same clamp as the session's game clock, so movement and time stay in step.
+		const delta = Math.min(frameDelta, MAX_FRAME_REAL_S);
 		const swimming = session.status === 'diving';
 
 		const { yaw, pitch } = diver;
@@ -153,7 +155,7 @@
 		if (swimming) position.addScaledVector(velocity, delta);
 		collide();
 
-		session.update(delta, -position.y);
+		session.update(frameDelta, -position.y);
 
 		// Breathing bob on the camera only, so it never leaks into the depth samples.
 		breathPhase += delta * ((Math.PI * 2) / 4.5);

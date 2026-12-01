@@ -4,6 +4,7 @@
 	import { stopSkipped } from '#lib/sim/dive.ts';
 	import { species } from '#lib/sim/species.ts';
 	import { formatClock } from './format.ts';
+	import Logbook from './Logbook.svelte';
 
 	interface Props {
 		session: DiveSession;
@@ -116,6 +117,7 @@
 			<dt>Safety stop</dt>
 			<dd class:bad={stopResult === 'Skipped'}>{stopResult}</dd>
 		</dl>
+		<Logbook {session} />
 		<div class="actions">
 			<a href={resolve('/play')} data-sveltekit-reload>New reef</a>
 			<a href="{resolve('/play')}?seed={session.seed}" data-sveltekit-reload class="secondary">

@@ -5,10 +5,15 @@ import { gradePhoto, scoreDive, type PhotoEvent, type PhotoGrade } from '#lib/si
 
 export type SessionStatus = 'ready' | 'diving' | 'paused' | 'ended';
 
-/** Longest frame we simulate; a backgrounded tab must not fast-forward the dive. */
-const MAX_FRAME_REAL_S = 0.1;
+/**
+ * Longest frame we simulate, for game time *and* movement: a backgrounded tab must not
+ * fast-forward the dive, and a frame hitch must not teleport the diver further than the
+ * server's per-sample limit (RULES.md § Dive-log validation).
+ */
+export const MAX_FRAME_REAL_S = 0.1;
 
-export const START_DEPTH_M = 3;
+/** Every dive starts here; the server checks the first sample. */
+export const START_DEPTH_M = RULES.validation.startDepthCm / 100;
 
 export interface Shot {
 	/** null = nothing in frame: uses the strobe, but isn't part of the dive log. */

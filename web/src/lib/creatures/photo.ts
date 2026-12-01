@@ -1,9 +1,10 @@
 import { Vector3, type Camera } from 'three';
+import { RULES } from '#lib/sim/constants.ts';
 import { gradePhoto, type CreatureState, type PhotoGrade } from '#lib/sim/scoring.ts';
 import type { Creature } from './types';
 
-/** Beyond this the subject is lost in the blue; matches the fog and RULES.photo.maxCm. */
-export const MAX_SHOT_DISTANCE_M = 10;
+/** Beyond this the subject is lost in the blue (and the server rejects the photo). */
+export const MAX_SHOT_DISTANCE_M = RULES.validation.maxSubjectDistanceCm / 100;
 
 export interface ShotCandidate {
 	creature: Creature;

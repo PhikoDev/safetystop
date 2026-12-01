@@ -1,0 +1,15 @@
+{
+  "$comment": "Diver handles are <Adjective><Animal><10-99>, e.g. SilentGrouper42. The client generates them; the API only accepts handles built from these lists, so the leaderboard never shows free text. See RULES.md § Diver handles.",
+  "adjectives": [
+    "Silent", "Drifting", "Curious", "Bubbly", "Sleepy", "Neutral", "Salty", "Lazy",
+    "Swift", "Gentle", "Shy", "Brave", "Sandy", "Misty", "Lucky", "Deep",
+    "Calm", "Glassy", "Mellow", "Spotted", "Striped", "Wandering", "Patient", "Sunny",
+    "Quiet", "Hidden", "Golden", "Azure", "Jolly", "Nimble", "Finned", "Tidal"
+  ],
+  "animals": [
+    "Grouper", "Snapper", "Turtle", "Octopus", "Manta", "Wrasse", "Parrotfish", "Moray",
+    "Nudibranch", "Seahorse", "Barracuda", "Triggerfish", "Angelfish", "Clownfish", "Lionfish", "Cuttlefish",
+    "Remora", "Frogfish", "Pufferfish", "Batfish", "Goby", "Blenny", "Damselfish", "Squid",
+    "Dolphin", "Dugong", "Stingray", "Trevally", "Tang", "Hogfish", "Chromis", "Sweetlips"
+  ]
+}

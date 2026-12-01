@@ -117,8 +117,10 @@ manta-0:  first = mantaFirstPassMinMs + pick(mantaFirstPassSlots) * mantaSlotMs
           passes = 1 + pick(mantaMaxPasses)
           windows[k] = [first + k * mantaPassIntervalMs, that + mantaPassDurationMs]
 eagle-ray-0: spotted-eagle-ray, appears only during the safety stop, once the stop timer
-          has reached bonusAfterStopElapsedMs (no PRNG draw)
+          has reached bonusAfterStopElapsedMs; one pass of eagleRayPassMs (no PRNG draw)
 ```
+
+Every dive starts at `validation.startDepthCm`.
 
 Fixture: `fixtures/spawns/tables.json`.
 
@@ -161,4 +163,100 @@ outOfAirPenalty = subtotal − total
 While the dive is still running (`endReason = null`) the same formula gives the live score.
 Fixture: `fixtures/scoring/cases.json`.
 
-## Dive-log validation  *(Phase 4)*
+## Diver handles
+
+Players are named `<Adjective><Animal><NN>` (e.g. `SilentGrouper42`) from the lists in
+[`handles.json`](handles.json), with `NN` in `10..99`. The client generates and rerolls
+them; the server accepts nothing else, so the leaderboard can never show free text.
+
+## Dive-log validation
+
+The client submits a **dive log** when the dive ends:
+
+```jsonc
+{
+  "rulesVersion": 4,              // constants.json "version" the client was built with
+  "seed": 20261201,               // uint32 reef seed
+  "handle": "SilentGrouper42",
+  "samplesCm": [300, 312, ...],   // every depth sample, starting at t = 0
+  "photos": [ /* photo events, log order */ ],
+  "claimed": { "score": 412, "ascentViolations": 0, "airBar": 61.25, "endReason": "surfaced" }
+}
+```
+
+The server never trusts a number it can derive itself. It **replays** the samples through
+`step` and the photos through the scoring rules, then compares the result with `claimed`.
+A log is accepted only if it produces no errors. Errors are `{ code, at? }`, where `at` is
+the index of the first offending sample or photo. Each code is reported once (first
+occurrence). Checks run in this order:
+
+**1. Envelope** (an error here stops validation)
+
+| Code | Rule |
+|---|---|
+| `rulesVersionMismatch` | `rulesVersion ≠ version` |
+
+**2. Handle** (validation continues)
+
+| Code | Rule |
+|---|---|
+| `invalidHandle` | not a handle per § Diver handles |
+
+**3. Samples.** Any error here stops validation, since a replay of an impossible profile means nothing.
+
+| Code | Rule |
+|---|---|
+| `tooFewSamples` | fewer than 2 samples |
+| `tooManySamples` | more than `validation.maxSamples` |
+| `badStartDepth` | `samplesCm[0] ≠ validation.startDepthCm` (every dive starts at the same point) |
+| `depthOutOfRange` | a sample `< 0` or `> validation.maxDepthCm` (deeper than the reef) |
+| `impossibleDepthChange` | `abs(samplesCm[i] − samplesCm[i−1]) > validation.maxStepCm` (faster than the diver can swim) |
+| `samplesAfterEnd` | the replay ends (surfaced / out of air) before the last sample; `at` = first extra sample |
+| `diveNotEnded` | the replay hasn't ended after the last sample |
+
+The first five checks each look at all samples before stopping. The replay only runs if
+they all pass.
+
+**4. Photos** (each photo is checked, validation continues). `endMs` is the replayed
+dive's final `tMs`.
+
+| Code | Rule |
+|---|---|
+| `photoFieldOutOfRange` | `distanceCm` not in `0..validation.maxSubjectDistanceCm` or `centerOffsetPermille` not in `0..1000` |
+| `photoOutsideDive` | `tMs < 0` or `tMs > endMs` |
+| `strobeNotRecycled` | `tMs − previous.tMs < photo.recycleGameMs` (the client enforces the recycle on every shutter press, so logged photos are always far enough apart; this also rejects photos out of order) |
+| `unknownInstance` | `instanceId` is not in the seed's spawn table |
+| `speciesMismatch` | `speciesId` differs from the spawn table's species for that instance |
+| `creatureNotPresent` | the instance wasn't on the reef at `tMs` (see below) |
+
+Presence, with `tol = validation.presenceToleranceMs` to cover the frame between the
+creature leaving and the shutter firing:
+
+- Instances without `windows` or `safetyStopOnly` are always present.
+- **Manta:** `start ≤ tMs < end + tol` for one of its windows.
+- **Eagle ray:** let `bonusMs` be the `tMs` of the first replayed state with
+  `stopElapsedMs ≥ spawns.bonusAfterStopElapsedMs`, and `doneMs` the `tMs` of the first
+  state with `stopCompleted` (or `endMs` if none). It is present if `bonusMs` exists and
+  `bonusMs ≤ tMs < doneMs + spawns.eagleRayPassMs + tol`. Its single pass starts while the
+  stop is still running and lasts `eagleRayPassMs`.
+
+**5. Claims** (validation continues). The client's claims, compared with the replay:
+
+| Code | Rule |
+|---|---|
+| `ascentViolationsMismatch` | `claimed.ascentViolations ≠ ascentViolations` (e.g. a fast ascent hidden from the score) |
+| `airMismatch` | `abs(claimed.airBar − airBar) > validation.airToleranceBar` (air use that doesn't match the depth) |
+| `endReasonMismatch` | `claimed.endReason ≠ endReason` |
+| `scoreMismatch` | `claimed.score ≠ total` of § Dive score over the submitted photos |
+
+Steps 4 and 5 always both run, so a tampered log reports every inconsistency at once.
+The result of a valid log is the server's score breakdown. It is the score that goes on
+the leaderboard.
+
+Fixture: `fixtures/validation/cases.json`, a valid base log and one mutation per rule.
+Each case gives the expected `errors` and, where the replay completed, the `total`.
+
+**Limits of the check.** A client is free to submit a fabricated log that obeys every
+rule. Validation makes cheating *expensive*: the fake profile has to be physically
+swimmable, every photo has to name a creature that existed at that moment, and the score
+has to follow from both. It cannot prove that a human played.

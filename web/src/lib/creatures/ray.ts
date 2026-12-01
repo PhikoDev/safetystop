@@ -92,8 +92,9 @@ export class Ray implements Creature {
 			if (this.#done.size > 0 || !ctx.stopActive) return;
 			if (ctx.stopElapsedMs < RULES.spawns.bonusAfterStopElapsedMs) return;
 			this.#done.add(0);
-			// ~20 real seconds at 1:6 → 120 000 game-ms; passes below the diver at the stop.
-			this.#plan(ctx, ctx.gameMs, 120_000, 16, 6, -1.8);
+			// ~20 real seconds at 1:6; passes below the diver at the stop. The server allows
+			// eagle-ray photos for exactly this long (RULES.md § Dive-log validation).
+			this.#plan(ctx, ctx.gameMs, RULES.spawns.eagleRayPassMs, 16, 6, -1.8);
 		}
 	}
 

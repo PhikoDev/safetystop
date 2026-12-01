@@ -22,17 +22,31 @@ Requirements: Node 22, pnpm (via corepack), Docker, and optionally the .NET 10 S
 
 ```sh
 pnpm install
-pnpm stack      # Postgres on :5433, API on :5080 (Docker Compose)
+pnpm stack      # Postgres on :5433, migrations, API on :5080 (Docker Compose)
 pnpm dev        # game on http://localhost:5173
 ```
 
-- `GET http://localhost:5080/health`: liveness
-- `GET http://localhost:5080/health/ready`: readiness (checks Postgres)
 - `http://localhost:5173/play?seed=20261201`: a reproducible reef; add `&embed=1` for iframe mode
+- `http://localhost:5080/openapi/v1.json`: the API description
+
+## API
+
+| | |
+|---|---|
+| `POST /dives` | Submit a finished dive log. The server replays it ([rules](spec/RULES.md#dive-log-validation)) and stores its own score: `201` with rank, or `422` with every reason it was rejected |
+| `GET /dives/{id}` | A logged dive, for sharing |
+| `GET /leaderboard?seed=&limit=` | Best dive per diver, on one reef or globally |
+| `GET /species`, `GET /species/{id}` | The field guide, seeded from [`spec/species.json`](spec/species.json) |
+| `GET /health`, `GET /health/ready` | Liveness, and readiness (checks Postgres) |
 
 ## Tests
 
 ```sh
-pnpm --filter web test   # Vitest
-pnpm test:api            # xUnit (needs the .NET 10 SDK)
+pnpm --filter web test                     # Vitest
+python3 spec/reference/reference.py --check  # fixtures match the Python reference
+pnpm test:api                              # xUnit (needs the .NET 10 SDK)
 ```
+
+The API's database tests need a Postgres they may create databases on, e.g. the compose one:
+`SAFETYSTOP_TEST_POSTGRES="Host=localhost;Port=5433;Username=safetystop;Password=safetystop;Database=postgres" pnpm test:api`.
+Without it they're skipped locally (CI always runs them).

@@ -1,3 +1,15 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <!-- Pure domain logic: no ASP.NET, no EF. Settings come from ../../Directory.Build.props. -->
+
+  <ItemGroup>
+    <!--
+      The shared spec, compiled *into* the DLL as embedded resources: the C# equivalent of
+      `import constants from '../../spec/constants.json'` in the TS client. One source of truth,
+      no copy step, and the deployed container can't drift from the rules it was built with.
+    -->
+    <EmbeddedResource Include="..\..\..\spec\constants.json" LogicalName="constants.json" />
+    <EmbeddedResource Include="..\..\..\spec\species.json" LogicalName="species.json" />
+    <EmbeddedResource Include="..\..\..\spec\handles.json" LogicalName="handles.json" />
+  </ItemGroup>
+
 </Project>

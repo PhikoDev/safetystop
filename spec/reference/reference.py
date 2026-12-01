@@ -10,6 +10,7 @@ codebase, means a bug in one of them can't silently become "expected" behaviour.
     python3 spec/reference/reference.py --check  # fail if fixtures are out of date
 """
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -56,39 +57,49 @@ def expand_profile(p):
     return out
 
 
-def run_dive(samples, air0):
+def new_dive(first, air0):
+    return dict(tMs=0, depthCm=first, recent=[first], airBar=float(air0),
+                maxDepthCm=first, ascentRate=0.0, ascentLevel="ok", ascentViolations=0,
+                stopRequired=False, stopElapsedMs=0, stopCompleted=False, endReason=None)
+
+
+def step(prev, d):
+    assert prev["endReason"] is None, "stepped an ended dive"
     dt = C["time"]["sampleIntervalGameMs"]
     W, S, A = C["ascent"]["windowSamples"], C["safetyStop"], C["air"]
-    st = dict(tMs=0, depthCm=samples[0], recent=[samples[0]], airBar=float(air0),
-              maxDepthCm=samples[0], ascentRate=0.0, ascentLevel="ok", ascentViolations=0,
-              stopRequired=False, stopElapsedMs=0, stopCompleted=False, endReason=None)
+    st = dict(prev)
+    st["tMs"] += dt
+    mean = (st["depthCm"] + d) / 200
+    p = C["pressure"]["surfaceBar"] + C["pressure"]["barPerMetre"] * mean
+    st["airBar"] = st["airBar"] - (A["sacLitresPerMinute"] / A["cylinderLitres"]) * p * (dt / 60000)
+    st["depthCm"] = d
+    st["recent"] = (st["recent"] + [d])[-(W + 1):]
+    st["maxDepthCm"] = max(st["maxDepthCm"], d)
+    n = len(st["recent"]) - 1
+    st["ascentRate"] = 0.0 if n == 0 else (st["recent"][0] - st["recent"][-1]) / 100 / (n * dt / 60000)
+    r = st["ascentRate"]
+    lvl = ("violation" if r > C["ascent"]["violationMetresPerMinute"]
+           else "caution" if r > C["ascent"]["cautionMetresPerMinute"] else "ok")
+    if lvl == "violation" and st["ascentLevel"] != "violation":
+        st["ascentViolations"] += 1
+    st["ascentLevel"] = lvl
+    if st["maxDepthCm"] >= S["requiredAfterMaxDepthCm"]:
+        st["stopRequired"] = True
+    if st["stopRequired"] and not st["stopCompleted"] and S["minDepthCm"] <= d <= S["maxDepthCm"]:
+        st["stopElapsedMs"] += dt
+        if st["stopElapsedMs"] >= S["requiredGameMs"]:
+            st["stopCompleted"] = True
+    if st["airBar"] <= 0:
+        st["airBar"], st["endReason"] = 0.0, "outOfAir"
+    elif d <= C["surface"]["surfacedAtDepthCm"]:
+        st["endReason"] = "surfaced"
+    return st
+
+
+def run_dive(samples, air0):
+    st = new_dive(samples[0], air0)
     for d in samples[1:]:
-        assert st["endReason"] is None, "stepped an ended dive"
-        st["tMs"] += dt
-        mean = (st["depthCm"] + d) / 200
-        p = C["pressure"]["surfaceBar"] + C["pressure"]["barPerMetre"] * mean
-        st["airBar"] = st["airBar"] - (A["sacLitresPerMinute"] / A["cylinderLitres"]) * p * (dt / 60000)
-        st["depthCm"] = d
-        st["recent"] = (st["recent"] + [d])[-(W + 1):]
-        st["maxDepthCm"] = max(st["maxDepthCm"], d)
-        n = len(st["recent"]) - 1
-        st["ascentRate"] = 0.0 if n == 0 else (st["recent"][0] - st["recent"][-1]) / 100 / (n * dt / 60000)
-        r = st["ascentRate"]
-        lvl = ("violation" if r > C["ascent"]["violationMetresPerMinute"]
-               else "caution" if r > C["ascent"]["cautionMetresPerMinute"] else "ok")
-        if lvl == "violation" and st["ascentLevel"] != "violation":
-            st["ascentViolations"] += 1
-        st["ascentLevel"] = lvl
-        if st["maxDepthCm"] >= S["requiredAfterMaxDepthCm"]:
-            st["stopRequired"] = True
-        if st["stopRequired"] and not st["stopCompleted"] and S["minDepthCm"] <= d <= S["maxDepthCm"]:
-            st["stopElapsedMs"] += dt
-            if st["stopElapsedMs"] >= S["requiredGameMs"]:
-                st["stopCompleted"] = True
-        if st["airBar"] <= 0:
-            st["airBar"], st["endReason"] = 0.0, "outOfAir"
-        elif d <= C["surface"]["surfacedAtDepthCm"]:
-            st["endReason"] = "surfaced"
+        st = step(st, d)
     return st
 
 
@@ -164,6 +175,125 @@ def score_dive(photos, dive):
             "stopAdjustment": stop_adj, "outOfAirPenalty": subtotal - total, "total": total}
 
 
+# ---------------------------------------------------------------- Handles + validation
+
+HANDLES = json.loads((SPEC / "handles.json").read_text())
+
+
+def handle_valid(h) -> bool:
+    if not isinstance(h, str):
+        return False
+    # <Adjective><Animal><NN>: words are one capital + lowercase letters, so the split is unique.
+    caps = [i for i, ch in enumerate(h) if ch.isupper()]
+    if len(caps) != 2 or caps[0] != 0 or len(h) < 4:
+        return False
+    adj, animal, num = h[:caps[1]], h[caps[1]:-2], h[-2:]
+    return (adj in HANDLES["adjectives"] and animal in HANDLES["animals"]
+            and num.isdigit() and num.isascii() and 10 <= int(num) <= 99)
+
+
+def photo_errors(p, prev, table, end_ms, bonus_ms, done_ms):
+    """Codes for one photo, in check order (RULES.md § Dive-log validation, step 4)."""
+    V, sp, tol = C["validation"], C["spawns"], C["validation"]["presenceToleranceMs"]
+    codes = []
+    if not (0 <= p["distanceCm"] <= V["maxSubjectDistanceCm"]) or not (0 <= p["centerOffsetPermille"] <= 1000):
+        codes.append("photoFieldOutOfRange")
+    if p["tMs"] < 0 or p["tMs"] > end_ms:
+        codes.append("photoOutsideDive")
+    if prev is not None and p["tMs"] - prev["tMs"] < C["photo"]["recycleGameMs"]:
+        codes.append("strobeNotRecycled")
+    entry = table.get(p["instanceId"])
+    if entry is None:
+        codes.append("unknownInstance")
+    elif entry["speciesId"] != p["speciesId"]:
+        codes.append("speciesMismatch")
+    elif "windows" in entry:
+        if not any(a <= p["tMs"] < b + tol for a, b in entry["windows"]):
+            codes.append("creatureNotPresent")
+    elif entry.get("safetyStopOnly"):
+        if bonus_ms is None or not (bonus_ms <= p["tMs"] < done_ms + sp["eagleRayPassMs"] + tol):
+            codes.append("creatureNotPresent")
+    return codes
+
+
+def validate(log):
+    V, sp = C["validation"], C["spawns"]
+    errors = []
+
+    def err(code, at=None):
+        if all(e["code"] != code for e in errors):
+            errors.append({"code": code} if at is None else {"code": code, "at": at})
+
+    def rejected():
+        return {"errors": errors, "total": None}
+
+    # 1. Envelope
+    if log["rulesVersion"] != C["version"]:
+        err("rulesVersionMismatch")
+        return rejected()
+
+    # 2. Handle
+    if not handle_valid(log["handle"]):
+        err("invalidHandle")
+
+    # 3. Samples: static checks, then the replay
+    s = log["samplesCm"]
+    if len(s) < 2:
+        err("tooFewSamples")
+        return rejected()
+    if len(s) > V["maxSamples"]:
+        err("tooManySamples")
+        return rejected()
+    sample_errors = len(errors)
+    if s[0] != V["startDepthCm"]:
+        err("badStartDepth")
+    for i, d in enumerate(s):
+        if d < 0 or d > V["maxDepthCm"]:
+            err("depthOutOfRange", i)
+    for i in range(1, len(s)):
+        if abs(s[i] - s[i - 1]) > V["maxStepCm"]:
+            err("impossibleDepthChange", i)
+    if len(errors) > sample_errors:
+        return rejected()
+
+    history = [new_dive(s[0], C["air"]["startBar"])]
+    for i in range(1, len(s)):
+        if history[-1]["endReason"] is not None:
+            err("samplesAfterEnd", i)
+            return rejected()
+        history.append(step(history[-1], s[i]))
+    final = history[-1]
+    if final["endReason"] is None:
+        err("diveNotEnded")
+        return rejected()
+
+    # 4. Photos
+    table = {e["id"]: e for e in spawn_table(log["seed"])}
+    bonus_ms = next((h["tMs"] for h in history if h["stopElapsedMs"] >= sp["bonusAfterStopElapsedMs"]), None)
+    done_ms = next((h["tMs"] for h in history if h["stopCompleted"]), final["tMs"])
+    photos_ok = True
+    for i, p in enumerate(log["photos"]):
+        codes = photo_errors(p, log["photos"][i - 1] if i > 0 else None, table, final["tMs"], bonus_ms, done_ms)
+        for code in codes:
+            err(code, i)
+        photos_ok = photos_ok and not codes
+
+    # 5. Claims
+    c = log["claimed"]
+    if c["ascentViolations"] != final["ascentViolations"]:
+        err("ascentViolationsMismatch")
+    if abs(c["airBar"] - final["airBar"]) > V["airToleranceBar"]:
+        err("airMismatch")
+    if c["endReason"] != final["endReason"]:
+        err("endReasonMismatch")
+    total = None
+    if photos_ok:
+        total = score_dive(log["photos"], final)["total"]
+        if c["score"] != total:
+            err("scoreMismatch")
+    return {"errors": errors, "total": total}
+
+
 # ---------------------------------------------------------------- Fixture cases
 
 DIVE_CASES = [
@@ -220,6 +350,100 @@ SCORING_CASES = [
 SPAWN_SEEDS = [0, 1, 42, 20261201, 20261202, 4294967295]
 
 
+def validation_cases():
+    """A realistic valid log on reef 20261201, then one tampering per rule."""
+    import copy
+    seed = 20261201  # manta windows [240000, 480000) and [600000, 840000); green turtle
+    V = C["validation"]
+    samples = expand_profile(dict(start=V["startDepthCm"], segments=[
+        dict(to=1500, samples=20), dict(hold=100), dict(to=500, samples=50), dict(hold=60), dict(to=50, samples=24)]))
+    history = [new_dive(samples[0], C["air"]["startBar"])]
+    for d in samples[1:]:
+        history.append(step(history[-1], d))
+    bonus_ms = next(h["tMs"] for h in history if h["stopElapsedMs"] >= C["spawns"]["bonusAfterStopElapsedMs"])
+    photos = [
+        photo(30000, "school-0", "bluestripe-snapper", 350, 80),
+        photo(90000, "turtle-0", "green-sea-turtle", 250, 120),
+        photo(150000, "octopus-0", "day-octopus", 300, 50, "hidden"),
+        photo(156000, "octopus-1", "day-octopus", 220, 200),
+        photo(300000, "manta-0", "reef-manta-ray", 450, 90),
+        photo(306000, "school-1", "bigeye-trevally", 500, 380),
+        photo(bonus_ms + 30000, "eagle-ray-0", "spotted-eagle-ray", 380, 140),
+    ]
+
+    def claims(samples_, photos_):
+        final = run_dive(samples_, C["air"]["startBar"])
+        return {"score": score_dive(photos_, final)["total"], "ascentViolations": final["ascentViolations"],
+                "airBar": final["airBar"], "endReason": final["endReason"]}
+
+    base = {"rulesVersion": C["version"], "seed": seed, "handle": "SilentGrouper42",
+            "samplesCm": samples, "photos": photos, "claimed": claims(samples, photos)}
+
+    def case(name, edit=None, reclaim=False):
+        log = copy.deepcopy(base)
+        if edit:
+            edit(log)
+        if reclaim:  # tampered consistently: the claims match the tampered log
+            log["claimed"] = claims(log["samplesCm"], log["photos"])
+        return {"name": name, "log": log}
+
+    def set_photo(i, **kv):
+        return lambda log: log["photos"][i].update(kv)
+
+    def rocket(log):  # replace the slow 15 m → 5 m ascent with a 4-sample rocket, then dawdle
+        a = 1 + 20 + 100
+        log["samplesCm"][a:a + 50] = [1200, 900, 600, 500] + [500] * 46
+
+    def skip_stop(log):  # straight from the bottom to the surface: 14.5 cm per sample, no time to reach the bonus
+        bottom = log["samplesCm"][:121]
+        log["samplesCm"] = bottom + [1500 - trunc_div(1450 * i, 100) for i in range(1, 101)]
+
+    def append_after_surface(log):
+        log["samplesCm"] += [30, 30]
+
+    return [
+        case("a realistic dive is accepted"),
+        case("an old client's rules version is rejected outright", lambda l: l.update(rulesVersion=3)),
+        case("free-text handles are rejected", lambda l: l.update(handle="xX_Diver_Xx")),
+        case("handles must use the listed words", lambda l: l.update(handle="AngryShark42")),
+        case("handle numbers are two digits from 10", lambda l: l.update(handle="SilentGrouper7")),
+        case("a single sample is not a dive", lambda l: l.update(samplesCm=[300]), reclaim=False),
+        case("logs longer than a full cylinder are rejected",
+             lambda l: l.update(samplesCm=[300] * (V["maxSamples"] + 1))),
+        case("every dive starts at the same depth", lambda l: l["samplesCm"].__setitem__(0, 420)),
+        case("deeper than the reef floor", lambda l: l["samplesCm"].__setitem__(80, V["maxDepthCm"] + 1)),
+        case("teleporting is faster than any diver can swim", lambda l: l["samplesCm"].__setitem__(60, 1500 - V["maxStepCm"] - 1)),
+        case("samples after surfacing are rejected", append_after_surface),
+        case("a dive must end at the surface or out of air", lambda l: l.update(samplesCm=l["samplesCm"][:-5])),
+        case("a fast ascent hidden from the score", rocket),
+        case("a fast ascent, honestly claimed, is accepted with its penalty", rocket, reclaim=True),
+        case("air use that doesn't match the depth", lambda l: l["claimed"].update(airBar=l["claimed"]["airBar"] + 20)),
+        case("claiming to surface after running out of air", lambda l: l["claimed"].update(endReason="outOfAir")),
+        case("an inflated score", lambda l: l["claimed"].update(score=l["claimed"]["score"] + 100)),
+        case("a subject beyond visibility", set_photo(1, distanceCm=V["maxSubjectDistanceCm"] + 1), reclaim=True),
+        case("a framing offset outside the frame", set_photo(1, centerOffsetPermille=1001), reclaim=True),
+        case("a photo after the dive ended", set_photo(6, tMs=history[-1]["tMs"] + 1), reclaim=True),
+        case("a photo before the strobe recycled", set_photo(3, tMs=150000 + C["photo"]["recycleGameMs"] - 1), reclaim=True),
+        case("photos out of order", lambda l: l["photos"].reverse(), reclaim=True),
+        case("a creature that isn't on this reef", set_photo(3, instanceId="whale-shark-0", speciesId="whale-shark")),
+        case("the wrong species for an instance", set_photo(1, speciesId="hawksbill-turtle")),
+        case("the manta outside its spawn windows", set_photo(4, tMs=200000), reclaim=True),
+        case("the manta just after its window, within tolerance",
+             lambda l: (set_photo(4, tMs=480000 + V["presenceToleranceMs"] - 1)(l),
+                        set_photo(5, tMs=480000 + V["presenceToleranceMs"] - 1 + C["photo"]["recycleGameMs"])(l)),
+             reclaim=True),
+        case("the manta at the end of its window plus tolerance is gone",
+             lambda l: (set_photo(4, tMs=480000 + V["presenceToleranceMs"])(l),
+                        set_photo(5, tMs=480000 + V["presenceToleranceMs"] + C["photo"]["recycleGameMs"])(l)),
+             reclaim=True),
+        case("the eagle ray before the stop timer reached the bonus", set_photo(6, tMs=bonus_ms - 3000), reclaim=True),
+        case("the eagle ray on a dive that skipped the stop", skip_stop, reclaim=True),
+        case("several tamperings are all reported",
+             lambda l: (l.update(handle="Hacker99"), set_photo(4, tMs=100000)(l),
+                        l["claimed"].update(score=9999, airBar=200.0)), reclaim=False),
+    ]
+
+
 def build():
     files = {}
     files["prng/mulberry32.json"] = {
@@ -244,7 +468,20 @@ def build():
         "description": "Photo and dive scoring (RULES.md § Photo scoring, § Dive score), generated by spec/reference/reference.py.",
         "cases": [{**c, "expect": score_dive(c["photos"], c["dive"])} for c in SCORING_CASES],
     }
-    return {k: json.dumps(v, indent=2) + "\n" for k, v in files.items()}
+    files["validation/cases.json"] = {
+        "description": "Dive-log validation (RULES.md § Dive-log validation), generated by spec/reference/reference.py. "
+                       "Each case is a full submitted log; expect.total is null when no score could be computed.",
+        "cases": [{**c, "expect": validate(c["log"])} for c in validation_cases()],
+    }
+    out = {}
+    for k, v in files.items():
+        text = json.dumps(v, indent=2) + "\n"
+        if k.startswith("validation/"):
+            # Keep thousands of depth samples on one line each, so the file stays reviewable.
+            text = re.sub(r'"samplesCm": \[[^\]]*\]',
+                          lambda m: '"samplesCm": [' + ", ".join(re.findall(r"-?\d+", m.group(0))) + "]", text)
+        out[k] = text
+    return out
 
 
 if __name__ == "__main__":

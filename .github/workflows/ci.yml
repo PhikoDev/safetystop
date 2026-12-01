@@ -40,6 +40,22 @@ jobs:
     defaults:
       run:
         working-directory: api
+    # A real Postgres for the integration tests; each test class creates its own database.
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: safetystop
+          POSTGRES_PASSWORD: safetystop
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U safetystop"
+          --health-interval 3s
+          --health-timeout 3s
+          --health-retries 20
+    env:
+      SAFETYSTOP_TEST_POSTGRES: Host=localhost;Port=5432;Username=safetystop;Password=safetystop;Database=postgres
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4
@@ -58,7 +74,8 @@ jobs:
       - uses: docker/setup-buildx-action@v3
       - uses: docker/build-push-action@v6
         with:
-          context: api
+          context: .
+          file: api/Dockerfile
           push: false
           cache-from: type=gha
           cache-to: type=gha,mode=max
