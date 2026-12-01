@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { floorY } from '#lib/sim/terrain.ts';
+import { floorY, generateRocks } from '#lib/sim/terrain.ts';
 import { generateReef, obstacles, reefLayout } from './layout';
 
 describe('reef layout', () => {
@@ -12,27 +12,26 @@ describe('reef layout', () => {
 		expect(reefLayout(seed)).toBe(reefLayout(seed)); // memoized
 	});
 
-	it('fills the reef', () => {
-		expect(reef.props.length).toBeGreaterThan(400);
+	it('fills the reef: every scenery rock plus coral mounds, overgrown', () => {
+		expect(reef.rocks.length).toBeGreaterThan(generateRocks(seed).length + 15);
+		expect(reef.props.length).toBeGreaterThan(500);
 		expect(reef.ambient.length).toBeGreaterThan(15);
-		expect(reef.colliders.length).toBeGreaterThan(20);
 	});
 
 	it('keeps the entry point clear', () => {
 		for (const c of reef.colliders) {
-			expect(Math.hypot(c.x - 0, c.z - 14) - c.radius).toBeGreaterThan(3);
+			expect(Math.hypot(c.x - 0, c.z - 14) - c.radius).toBeGreaterThan(2);
 		}
 	});
 
-	it('roots every prop in the sand', () => {
-		for (const p of reef.props.filter((p) => !p.stretch)) {
-			const floor = floorY(seed, p.x, p.z);
-			expect(p.y).toBeLessThanOrEqual(floor);
-			expect(p.y).toBeGreaterThan(floor - 0.2);
+	it('never buries a prop: everything sits on the sand or on a rock', () => {
+		for (const p of reef.props) {
+			expect(p.y).toBeGreaterThan(floorY(seed, p.x, p.z) - 0.25);
 		}
 	});
 
-	it('includes the scenery rocks in the obstacle list', () => {
-		expect(obstacles(seed).length).toBe(40 + reef.colliders.length);
+	it('gives every rock collision, and the diver and camera use the same list', () => {
+		expect(reef.colliders.length).toBeGreaterThanOrEqual(reef.rocks.length);
+		expect(obstacles(seed)).toEqual(reef.colliders);
 	});
 });

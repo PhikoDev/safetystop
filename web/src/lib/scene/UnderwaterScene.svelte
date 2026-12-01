@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { T, useThrelte } from '@threlte/core';
+	import { T, useTask, useThrelte } from '@threlte/core';
 	import { BackSide, Color, FogExp2 } from 'three';
 	import type { DiveSession } from '#lib/game/session.svelte.ts';
 	import Seafloor from './Seafloor.svelte';
@@ -12,6 +12,7 @@
 	import AmbientLife from './AmbientLife.svelte';
 	import { createCreatures } from '#lib/creatures/world.ts';
 	import { ANIMALS, loadGltf } from './models.ts';
+	import { water } from './water.ts';
 
 	interface Props {
 		session: DiveSession;
@@ -32,6 +33,11 @@
 	// The dive can start once every animal model is in and the reef is built; until then
 	// the ready screen says "Loading the reef…" (an invisible manta would be unfair).
 	let reefBuilt = $state(false);
+
+	// One clock for caustics and plant sway on every patched material.
+	useTask((delta) => {
+		water.uTime.value += delta;
+	});
 	const animalsLoaded = Promise.all(Object.values(ANIMALS).map(loadGltf));
 	$effect(() => {
 		if (!reefBuilt) return;

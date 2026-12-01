@@ -2,15 +2,17 @@
 	import { T, useTask, useThrelte } from '@threlte/core';
 	import {
 		BufferAttribute,
-		Color,
 		BufferGeometry,
+		Color,
 		Matrix4,
 		Mesh,
 		MeshStandardMaterial,
 		Vector3
 	} from 'three';
 	import { PROPS, reefLayout, type PropKind, type PropPlacement } from '#lib/reef/layout.ts';
+	import { rockGeometry, type RockShape } from '#lib/reef/rocks.ts';
 	import { staticGeometry } from './models.ts';
+	import { underwater } from './water.ts';
 
 	interface Props {
 		seed: number;
@@ -20,38 +22,31 @@
 	let { seed, onready }: Props = $props();
 
 	/**
-	 * Every static reef piece shares one vertex-coloured material, so each 40 m tile of
-	 * the reef is merged into a single mesh: ~16 draw calls for thousands of corals, and
-	 * whole tiles drop out when they're behind the camera or lost in the fog.
+	 * Rocks and corals share one vertex-coloured material, so each 24 m tile of the reef
+	 * is merged into a single mesh: a few dozen draw calls for thousands of pieces, and whole
+	 * tiles drop out when they're behind the camera or lost in the fog.
 	 */
-	const TILE = 40;
-	/** Fog makes anything past ~40 m pure water colour; tiles beyond this aren't drawn. */
-	const DRAW_DISTANCE = 62;
+	const TILE = 24;
+	/** Fog leaves under 2 % of a surface's colour past ~45 m; tiles beyond this aren't drawn. */
+	const DRAW_DISTANCE = 48;
 
-	const time = { value: 0 };
-	const material = new MeshStandardMaterial({
-		vertexColors: true,
-		flatShading: true,
-		roughness: 0.85
-	});
-	material.onBeforeCompile = (shader) => {
-		shader.uniforms.uTime = time;
-		shader.vertexShader = shader.vertexShader
-			.replace(
-				'#include <common>',
-				'#include <common>\nattribute float aSway;\nuniform float uTime;'
-			)
-			.replace(
-				'#include <begin_vertex>',
-				`#include <begin_vertex>
-				// Surge: plants rock back and forth, in phase with their neighbours.
+	const material = underwater(
+		new MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.9 }),
+		{
+			grain: 0.14,
+			caustics: 0.6,
+			vertexHead: 'attribute float aSway;',
+			// Surge: plants rock back and forth, in phase with their neighbours.
+			vertexGlsl: /* glsl */ `
 				float surge = uTime * 1.3 + position.x * 0.31 + position.z * 0.23;
 				transformed.x += sin(surge) * 0.3 * aSway;
 				transformed.z += cos(surge * 0.8) * 0.2 * aSway;`
-			);
-	};
+		}
+	);
 
 	let tiles = $state.raw<Mesh[]>([]);
+
+	const tileKey = (x: number, z: number) => `${Math.floor(x / TILE)},${Math.floor(z / TILE)}`;
 
 	async function build(seed: number) {
 		const layout = reefLayout(seed);
@@ -62,34 +57,62 @@
 			)
 		);
 
-		// Local build-time scratch, not reactive state.
+		// Local build-time grouping, not reactive state.
 		// eslint-disable-next-line svelte/prefer-svelte-reactivity
-		const byTile = new Map<string, PropPlacement[]>();
-		for (const p of layout.props) {
-			const key = `${Math.floor(p.x / TILE)},${Math.floor(p.z / TILE)}`;
-			byTile.set(key, [...(byTile.get(key) ?? []), p]);
-		}
-		tiles = [...byTile.values()].map((placements) => {
-			const mesh = new Mesh(mergeTile(placements, geometries), material);
+		const byTile = new Map<string, { props: PropPlacement[]; rocks: RockShape[] }>();
+		const bucket = (x: number, z: number) => {
+			const key = tileKey(x, z);
+			let b = byTile.get(key);
+			if (!b) byTile.set(key, (b = { props: [], rocks: [] }));
+			return b;
+		};
+		for (const p of layout.props) bucket(p.x, p.z).props.push(p);
+		for (const r of layout.rocks) bucket(r.x, r.z).rocks.push(r);
+
+		tiles = [...byTile.values()].map(({ props, rocks }) => {
+			const mesh = new Mesh(mergeTile(props, rocks.map(rockGeometry), geometries), material);
 			mesh.matrixAutoUpdate = false;
 			return mesh;
 		});
 		onready?.();
 	}
 
-	/** Bakes each placement's transform into one geometry; colour as RGB8, sway as U8. */
-	function mergeTile(placements: PropPlacement[], geometries: Map<PropKind, BufferGeometry>) {
-		const count = placements.reduce(
-			(n, p) => n + geometries.get(p.kind)!.getAttribute('position').count,
-			0
-		);
+	/**
+	 * Bakes every placement into one geometry: transform, colour variation and a contact
+	 * shadow near the base. Colour is stored as RGB8 and sway as U8 to keep it compact.
+	 */
+	function mergeTile(
+		placements: PropPlacement[],
+		rocks: BufferGeometry[],
+		geometries: Map<PropKind, BufferGeometry>
+	) {
+		const vertices = (g: BufferGeometry) => g.getAttribute('position').count;
+		const count =
+			placements.reduce((n, p) => n + vertices(geometries.get(p.kind)!), 0) +
+			rocks.reduce((n, g) => n + vertices(g), 0);
 		const position = new Float32Array(count * 3);
 		const color = new Uint8Array(count * 3);
 		const sway = new Uint8Array(count);
 		const m = new Matrix4();
 		const v = new Vector3();
-		const tint = new Color();
+		const c = new Color();
+		const hsl = { h: 0, s: 0, l: 0 };
 		let o = 0;
+
+		for (const g of rocks) {
+			const pos = g.getAttribute('position');
+			const col = g.getAttribute('color');
+			for (let i = 0; i < pos.count; i++, o++) {
+				position[o * 3] = pos.getX(i);
+				position[o * 3 + 1] = pos.getY(i);
+				position[o * 3 + 2] = pos.getZ(i);
+				color[o * 3] = col.getX(i) * 255;
+				color[o * 3 + 1] = col.getY(i) * 255;
+				color[o * 3 + 2] = col.getZ(i) * 255;
+			}
+			g.dispose();
+		}
+
 		for (const p of placements) {
 			const g = geometries.get(p.kind)!;
 			const pos = g.getAttribute('position');
@@ -97,25 +120,31 @@
 			g.computeBoundingBox();
 			const height = Math.max(g.boundingBox!.max.y, 0.01);
 			const swayK = PROPS[p.kind].sway;
-			const [sx, sy, sz] = p.stretch ?? [1, 1, 1];
-			m.makeRotationY(p.rotY)
-				.scale(v.set(p.scale * sx, p.scale * sy, p.scale * sz))
-				.setPosition(p.x, p.y, p.z);
-			tint.set(p.tint ?? '#ffffff');
+			const [dh, ds, dl] = p.hsl;
+			m.makeRotationY(p.rotY).scale(v.setScalar(p.scale)).setPosition(p.x, p.y, p.z);
 			for (let i = 0; i < pos.count; i++, o++) {
 				const localY = pos.getY(i);
 				v.fromBufferAttribute(pos, i).applyMatrix4(m);
 				position[o * 3] = v.x;
 				position[o * 3 + 1] = v.y;
 				position[o * 3 + 2] = v.z;
-				color[o * 3] = col.getX(i) * tint.r * 255;
-				color[o * 3 + 1] = col.getY(i) * tint.g * 255;
-				color[o * 3 + 2] = col.getZ(i) * tint.b * 255;
+				c.setRGB(col.getX(i), col.getY(i), col.getZ(i)).getHSL(hsl);
+				c.setHSL(
+					(hsl.h + dh + 1) % 1,
+					Math.max(0, hsl.s + ds),
+					Math.min(1, Math.max(0, hsl.l + dl))
+				);
+				// Contact shadow: the lowest ~40 cm darken toward the base.
+				const shade = 0.6 + 0.4 * Math.min(1, (localY * p.scale) / 0.4);
+				color[o * 3] = Math.min(255, c.r * shade * 255);
+				color[o * 3 + 1] = Math.min(255, c.g * shade * 255);
+				color[o * 3 + 2] = Math.min(255, c.b * shade * 255);
 				// Rooted at the base, freest at the tips; taller plants travel further.
 				const tip = Math.min(1, Math.max(0, localY / height)) ** 1.5;
 				sway[o] = Math.min(255, tip * swayK * (p.scale / 2) * 255);
 			}
 		}
+
 		const geo = new BufferGeometry();
 		geo.setAttribute('position', new BufferAttribute(position, 3));
 		geo.setAttribute('color', new BufferAttribute(color, 3, true));
@@ -130,8 +159,7 @@
 	});
 
 	const { camera } = useThrelte();
-	useTask((delta) => {
-		time.value += delta;
+	useTask(() => {
 		const eye = camera.current.position;
 		for (const t of tiles) {
 			const s = t.geometry.boundingSphere!;

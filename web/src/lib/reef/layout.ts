@@ -1,17 +1,15 @@
 /**
- * Reef dressing: where corals, sponges, plants and ambient (non-scoring) animals sit.
- * A pure function of the seed, so a shared reef looks the same for everyone. This is
- * scenery only: not part of the server contract, and it never consumes the spawn-table
- * PRNG stream.
+ * Reef dressing: rocks and coral mounds, the corals growing on them, plants on the
+ * sand, and ambient (non-scoring) animals. A pure function of the seed, so a shared
+ * reef looks the same for everyone. Scenery only: not part of the server contract, and
+ * it never touches the spawn-table PRNG stream.
  */
-import { Color } from 'three';
+import { Color, Vector3 } from 'three';
 import { mulberry32 } from '#lib/sim/prng.ts';
-import { floorY, generateRocks, type Rock } from '#lib/sim/terrain.ts';
+import { floorY, generateRocks } from '#lib/sim/terrain.ts';
+import { ROCK_TONES, rockColliders, surface, type RockShape } from './rocks.ts';
 
 export type PropKind =
-	| 'coral-bommie'
-	| 'coral-pinnacle'
-	| 'encrusted-reef-boulder'
 	| 'barrel-sponge'
 	| 'brain-coral-head'
 	| 'lettuce-coral'
@@ -22,10 +20,8 @@ export type PropKind =
 	| 'soft-coral-tree'
 	| 'sea-fan'
 	| 'sea-whip'
-	| 'mushroom-coral'
 	| 'seagrass-tuft'
 	| 'broad-algae-frond'
-	| 'small-reef-rock'
 	| 'rubble-scatter-decal'
 	| 'starfish'
 	| 'sea-urchin'
@@ -34,32 +30,17 @@ export type PropKind =
 export type AmbientKind =
 	'butterflyfish' | 'grouper' | 'barracuda' | 'moray' | 'crab' | 'clam' | 'anemone';
 
-/** Collision spheres in model space (metres at scale 1, y up from the base). */
-interface ColliderShape {
-	x: number;
-	y: number;
-	z: number;
-	r: number;
-}
-
 interface PropSpec {
 	/** 0 = rigid; up to 1 = sways freely with the surge (applied in the vertex shader). */
 	sway: number;
-	colliders?: ColliderShape[];
+	/** Hue can wander far from the model's own (sponges, fans and soft corals come in many colours). */
+	colourful?: boolean;
+	/** Collision spheres in model space (metres at scale 1, y up from the base). */
+	colliders?: { x: number; y: number; z: number; r: number }[];
 }
 
 export const PROPS: Record<PropKind, PropSpec> = {
-	'coral-bommie': { sway: 0, colliders: [{ x: 0, y: 1.2, z: 0, r: 1.4 }] },
-	'coral-pinnacle': {
-		sway: 0,
-		colliders: [
-			{ x: 0, y: 0.9, z: 0, r: 0.7 },
-			{ x: 0, y: 2.4, z: 0, r: 0.55 },
-			{ x: 0, y: 3.6, z: 0, r: 0.45 }
-		]
-	},
-	'encrusted-reef-boulder': { sway: 0, colliders: [{ x: 0, y: 0.6, z: 0, r: 1.25 }] },
-	'barrel-sponge': { sway: 0, colliders: [{ x: 0, y: 0.6, z: 0, r: 0.6 }] },
+	'barrel-sponge': { sway: 0, colourful: true, colliders: [{ x: 0, y: 0.6, z: 0, r: 0.6 }] },
 	'reef-swim-through-arch': {
 		sway: 0,
 		// Two legs and the lintel; the gap in between is the swim-through.
@@ -76,14 +57,12 @@ export const PROPS: Record<PropKind, PropSpec> = {
 	'table-coral': { sway: 0 },
 	'staghorn-coral': { sway: 0 },
 	'pillar-coral': { sway: 0 },
-	'tube-sponge': { sway: 0 },
-	'soft-coral-tree': { sway: 0.15 },
-	'sea-fan': { sway: 0.25 },
-	'sea-whip': { sway: 0.5 },
-	'mushroom-coral': { sway: 0 },
+	'tube-sponge': { sway: 0, colourful: true },
+	'soft-coral-tree': { sway: 0.15, colourful: true },
+	'sea-fan': { sway: 0.25, colourful: true },
+	'sea-whip': { sway: 0.5, colourful: true },
 	'seagrass-tuft': { sway: 1 },
 	'broad-algae-frond': { sway: 0.8 },
-	'small-reef-rock': { sway: 0 },
 	'rubble-scatter-decal': { sway: 0 },
 	starfish: { sway: 0 },
 	'sea-urchin': { sway: 0 }
@@ -96,22 +75,8 @@ export interface PropPlacement {
 	z: number;
 	rotY: number;
 	scale: number;
-	/** Extra non-uniform scale (the scenery rocks reuse the boulder model this way). */
-	stretch?: [number, number, number];
-	/** Multiplies the model's vertex colours. */
-	tint?: string;
-}
-
-/**
- * The scenery rocks (terrain.ts, which also places the octopuses) are drawn with the
- * encrusted-boulder model, tinted per rock. An octopus camouflages to the body colour.
- */
-export const ROCK_TINTS = ['#ffffff', '#d4e2dc', '#ecdccb', '#c9d3d6'];
-const BOULDER_BODY = '#8f8560';
-
-export function rockCamouflage(colorIndex: number): string {
-	const body = new Color(BOULDER_BODY).multiply(new Color(ROCK_TINTS[colorIndex]));
-	return `#${body.getHexString()}`;
+	/** Colour variation applied to the model's vertex colours: hue shift, saturation and lightness offsets. */
+	hsl: [number, number, number];
 }
 
 export interface AmbientPlacement {
@@ -130,9 +95,10 @@ export interface Sphere {
 }
 
 export interface ReefLayout {
+	rocks: RockShape[];
 	props: PropPlacement[];
 	ambient: AmbientPlacement[];
-	/** Big props the diver bumps into and photos can't see through (rocks not included). */
+	/** Everything solid: the diver bumps into it and photos can't see through it. */
 	colliders: Sphere[];
 }
 
@@ -141,28 +107,39 @@ const REEF_XOR = 0x5eef5eef;
 const START = { x: 0, z: 14, clear: 7 };
 const AREA = 56;
 
-const CENTERPIECES: PropKind[] = [
-	'coral-bommie',
-	'coral-bommie',
-	'coral-pinnacle',
-	'encrusted-reef-boulder',
-	'barrel-sponge'
-];
-const CLUSTER_CORALS: PropKind[] = [
+/** What grows on rock: weighted by repetition. */
+const COVER: PropKind[] = [
 	'brain-coral-head',
+	'brain-coral-head',
+	'lettuce-coral',
 	'lettuce-coral',
 	'table-coral',
 	'staghorn-coral',
 	'staghorn-coral',
+	'staghorn-coral',
 	'pillar-coral',
 	'tube-sponge',
+	'tube-sponge',
+	'soft-coral-tree',
 	'soft-coral-tree',
 	'sea-fan',
 	'sea-fan',
 	'sea-whip',
-	'mushroom-coral',
 	'barrel-sponge'
 ];
+/** Small pieces for small rocks. */
+const SMALL_COVER: PropKind[] = [
+	'brain-coral-head',
+	'lettuce-coral',
+	'tube-sponge',
+	'soft-coral-tree',
+	'broad-algae-frond'
+];
+
+/** The bare-rock tone of terrain rock `colorIndex`: what a hiding octopus blends into. */
+export function rockCamouflage(colorIndex: number): string {
+	return `#${new Color(ROCK_TONES[colorIndex % ROCK_TONES.length]).getHexString()}`;
+}
 
 const cache = new Map<number, ReefLayout>();
 
@@ -178,29 +155,31 @@ export function reefLayout(seed: number): ReefLayout {
 
 export function generateReef(seed: number): ReefLayout {
 	const rand = mulberry32((seed ^ REEF_XOR) >>> 0);
-	const rocks = generateRocks(seed);
+	const rocks: RockShape[] = [];
 	const props: PropPlacement[] = [];
 	const ambient: AmbientPlacement[] = [];
 	const colliders: Sphere[] = [];
 	const between = (a: number, b: number) => a + rand() * (b - a);
 	const pick = <T>(list: readonly T[]) => list[Math.floor(rand() * list.length)];
 
-	/** Clear of the entry point and of the scenery rocks (octopuses live beside those). */
+	/** Footprints taken so far (rocks and mounds), to keep new ones from overlapping. */
+	const taken: { x: number; z: number; r: number }[] = [];
 	const free = (x: number, z: number, radius: number) =>
 		Math.hypot(x - START.x, z - START.z) > START.clear + radius &&
 		Math.abs(x) < AREA &&
 		Math.abs(z) < AREA &&
-		rocks.every((r) => Math.hypot(x - r.position[0], z - r.position[2]) > r.radius + radius + 0.4);
+		taken.every((t) => Math.hypot(x - t.x, z - t.z) > t.r + radius + 0.3);
 
-	const place = (
-		kind: PropKind,
-		x: number,
-		z: number,
-		scale: number,
-		rotY = rand() * Math.PI * 2
-	) => {
-		const y = floorY(seed, x, z) - 0.05 * scale; // sink the base so it never floats
-		props.push({ kind, x, y, z, rotY, scale });
+	const colour = (kind: PropKind): [number, number, number] => {
+		// Every piece a little different; the colourful kinds sometimes a lot. Overall a
+		// touch less saturated than the source models, which read as plastic underwater.
+		const big = PROPS[kind].colourful && rand() < 0.4;
+		return [big ? rand() : (rand() - 0.5) * 0.08, -0.12 - rand() * 0.12, (rand() - 0.5) * 0.12];
+	};
+
+	const place = (kind: PropKind, x: number, y: number, z: number, scale: number) => {
+		const rotY = rand() * Math.PI * 2;
+		props.push({ kind, x, y, z, rotY, scale, hsl: colour(kind) });
 		for (const c of PROPS[kind].colliders ?? []) {
 			const cos = Math.cos(rotY);
 			const sin = Math.sin(rotY);
@@ -212,103 +191,143 @@ export function generateReef(seed: number): ReefLayout {
 			});
 		}
 	};
+	/** On the sand, base slightly sunk so it never floats. */
+	const plant = (kind: PropKind, x: number, z: number, scale: number) =>
+		place(kind, x, floorY(seed, x, z) - 0.05 * scale, z, scale);
 
-	/** Rejection-samples a free spot; `bias` < 0 favours the reef wall (−z). */
-	const spot = (radius: number, bias = 0): [number, number] | null => {
-		for (let tries = 0; tries < 30; tries++) {
-			const x = between(-AREA, AREA);
-			const z = bias < 0 && rand() < -bias ? between(-AREA, -15) : between(-AREA, AREA);
-			if (free(x, z, radius)) return [x, z];
-		}
-		return null;
+	const addRock = (shape: RockShape) => {
+		rocks.push(shape);
+		colliders.push(...rockColliders(shape));
+		taken.push({ x: shape.x, z: shape.z, r: Math.max(shape.sx, shape.sz) * 1.3 });
 	};
 
-	// 0. The scenery rocks, as boulders. Their collision spheres come from terrain.ts, so
-	//    these placements add none. An icosahedron of radius `scale` sat 35 % buried.
-	for (const r of rocks) {
-		const [sx, sy, sz] = r.scale;
-		props.push({
-			kind: 'encrusted-reef-boulder',
-			x: r.position[0],
-			y: r.position[1] - sy * 0.35 - 0.1,
-			z: r.position[2],
-			rotY: r.rotation[1],
-			scale: 1,
-			// Slightly inside the collision sphere, so the octopus beside it stays visible.
-			stretch: [(1.7 * sx) / 2.66, (1.45 * sy) / 1.62, (1.7 * sz) / 2.43],
-			tint: ROCK_TINTS[r.colorIndex]
-		});
-	}
-
-	// 1. Coral heads: a big centerpiece ringed by smaller corals, denser on the wall.
-	const clusters: { x: number; z: number; kind: PropKind; scale: number }[] = [];
-	for (let i = 0; i < 26; i++) {
-		const at = spot(4, -0.6);
-		if (!at) continue;
-		const kind = pick(CENTERPIECES);
-		const scale = between(0.8, 1.35);
-		place(kind, at[0], at[1], scale);
-		clusters.push({ x: at[0], z: at[1], kind, scale });
-		const ring = 6 + Math.floor(rand() * 6);
-		for (let k = 0; k < ring; k++) {
+	/** Plants corals on a rock's upper surface, where the light is. */
+	const dir = new Vector3();
+	const at = new Vector3();
+	const cover = (
+		shape: RockShape,
+		count: number,
+		kinds: readonly PropKind[],
+		size: [number, number],
+		band: [number, number] = [0.5, 1]
+	) => {
+		for (let k = 0; k < count; k++) {
+			// `band` is the range of the direction's y: [0.5, 1] = tops and gentle shoulders.
 			const a = rand() * Math.PI * 2;
-			const d = between(1.8, 5) * scale;
-			const x = at[0] + Math.cos(a) * d;
-			const z = at[1] + Math.sin(a) * d;
-			if (free(x, z, 0.3)) place(pick(CLUSTER_CORALS), x, z, between(0.7, 1.4));
+			const tilt = Math.acos(between(band[0], band[1]));
+			dir.set(Math.sin(tilt) * Math.cos(a), Math.cos(tilt), Math.sin(tilt) * Math.sin(a));
+			surface(shape, dir, at);
+			const scale = between(size[0], size[1]);
+			place(pick(kinds), at.x, at.y - 0.08 * scale, at.z, scale);
+		}
+	};
+
+	// 1. The scenery rocks from terrain.ts (octopuses live beside them). Sized to stay
+	//    inside the old collision radius so an octopus beside one stays visible.
+	generateRocks(seed).forEach((r, i) => {
+		const [sx, sy, sz] = r.scale;
+		const shape: RockShape = {
+			x: r.position[0],
+			z: r.position[2],
+			ground: floorY(seed, r.position[0], r.position[2]),
+			sx: sx * 0.6,
+			sy: sy * 0.55,
+			sz: sz * 0.6,
+			rotY: r.rotation[1],
+			seed: (seed ^ (i * 0x9e3779b1)) >>> 0,
+			tone: r.colorIndex
+		};
+		addRock(shape);
+		const big = Math.max(shape.sx, shape.sz) > 1.2;
+		if (big) {
+			cover(shape, Math.min(18, Math.round(shape.sx * shape.sz * 2.6)), COVER, [0.55, 1.15]);
+			// Smaller growth down the flanks.
+			cover(shape, Math.round(shape.sx + shape.sz) * 2, SMALL_COVER, [0.35, 0.7], [0.15, 0.5]);
+		} else {
+			cover(shape, 1 + Math.floor(rand() * 2), SMALL_COVER, [0.35, 0.6]);
+		}
+	});
+
+	// 2. Reef patches: groups of overgrown coral mounds (bommies) with sand channels
+	//    between them, more of them on the reef wall (−z).
+	const mounds: RockShape[] = [];
+	for (let patch = 0; patch < 8; patch++) {
+		const px = between(-AREA * 0.85, AREA * 0.85);
+		const pz = rand() < 0.6 ? between(-AREA * 0.9, -14) : between(-AREA * 0.85, AREA * 0.85);
+		const count = 3 + Math.floor(rand() * 3);
+		for (let i = 0; i < count; i++) {
+			for (let tries = 0; tries < 20; tries++) {
+				// The first mound of a patch is the big one; the rest gather round it.
+				const sx = i === 0 ? between(2.6, 3.6) : between(1.2, 2.4);
+				const sz = sx * between(0.7, 1.2);
+				const a = rand() * Math.PI * 2;
+				const d = i === 0 ? 0 : between(4, 8);
+				const x = px + Math.cos(a) * d;
+				const z = pz + Math.sin(a) * d;
+				if (!free(x, z, Math.max(sx, sz) * 1.1)) continue;
+				const shape: RockShape = {
+					x,
+					z,
+					ground: floorY(seed, x, z),
+					sx,
+					sy: sx * between(0.45, 0.75),
+					sz,
+					rotY: rand() * Math.PI * 2,
+					seed: (seed ^ ((mounds.length + 100) * 0x85ebca6b)) >>> 0,
+					tone: Math.floor(rand() * ROCK_TONES.length)
+				};
+				addRock(shape);
+				mounds.push(shape);
+				cover(shape, Math.min(26, Math.round(sx * sz * 2.6)), COVER, [0.75, 1.5]);
+				// Pieces spilling onto the sand around the base.
+				for (let k = 0; k < 5; k++) {
+					const b = rand() * Math.PI * 2;
+					const r = Math.max(sx, sz) * between(1.2, 1.6);
+					plant(pick(COVER), x + Math.cos(b) * r, z + Math.sin(b) * r, between(0.6, 1.1));
+				}
+				break;
+			}
 		}
 	}
 
-	// 2. Two swim-through arches, facing roughly across the reef.
-	for (let i = 0; i < 2; i++) {
-		const at = spot(3.5);
-		if (at) place('reef-swim-through-arch', at[0], at[1], between(1, 1.25));
+	// 3. One swim-through arch.
+	for (let tries = 0; tries < 30; tries++) {
+		const x = between(-AREA * 0.7, AREA * 0.7);
+		const z = between(-AREA * 0.7, AREA * 0.4);
+		if (!free(x, z, 3.5)) continue;
+		plant('reef-swim-through-arch', x, z, between(1, 1.2));
+		taken.push({ x, z, r: 3 });
+		break;
 	}
 
-	// 3. Seagrass meadows on the open sand.
-	for (let m = 0; m < 5; m++) {
-		const at = spot(5);
-		if (!at) continue;
-		for (let k = 0; k < 28; k++) {
-			const x = at[0] + (rand() - 0.5) * 9;
-			const z = at[1] + (rand() - 0.5) * 9;
-			if (free(x, z, 0)) place('seagrass-tuft', x, z, between(1.2, 2.2));
+	// 4. Seagrass meadows on open sand.
+	for (let m = 0; m < 6; m++) {
+		const cx = between(-AREA, AREA);
+		const cz = between(-AREA, AREA);
+		if (!free(cx, cz, 4)) continue;
+		for (let k = 0; k < 34; k++) {
+			const x = cx + (rand() - 0.5) * 10;
+			const z = cz + (rand() - 0.5) * 10;
+			if (free(x, z, 0)) plant('seagrass-tuft', x, z, between(1.3, 2.4));
 		}
 	}
 
-	// 4. Scatter: algae by the rocks, rubble, small rocks, mushrooms, starfish, urchins.
-	for (const rock of rocks) {
-		const n = Math.floor(rand() * 3);
-		for (let k = 0; k < n; k++) algaeBy(rock);
-	}
-	function algaeBy(rock: Rock) {
-		const a = rand() * Math.PI * 2;
-		const d = rock.radius + between(0.4, 1.2);
-		const x = rock.position[0] + Math.cos(a) * d;
-		const z = rock.position[2] + Math.sin(a) * d;
-		if (Math.hypot(x - START.x, z - START.z) > START.clear)
-			place('broad-algae-frond', x, z, between(1, 1.8));
-	}
+	// 5. Scatter on the sand: rubble, algae, starfish, urchins.
 	const scatter: [PropKind, number, [number, number]][] = [
-		['small-reef-rock', 80, [0.8, 2.2]],
-		['rubble-scatter-decal', 26, [0.8, 1.4]],
-		['mushroom-coral', 36, [1, 1.8]],
+		['rubble-scatter-decal', 30, [0.8, 1.4]],
+		['broad-algae-frond', 40, [1, 1.8]],
 		['starfish', 16, [0.8, 1.2]],
 		['sea-urchin', 10, [0.25, 0.4]]
 	];
 	for (const [kind, count, [s0, s1]] of scatter) {
 		for (let k = 0; k < count; k++) {
-			const at = spot(0.5);
-			if (at) place(kind, at[0], at[1], between(s0, s1));
+			const x = between(-AREA, AREA);
+			const z = between(-AREA, AREA);
+			if (free(x, z, 0.3)) plant(kind, x, z, between(s0, s1));
 		}
 	}
 
-	// 5. Ambient life. It looks alive, but none of it is in the spawn table, so it never scores.
-	const near = (c: { x: number; z: number; scale: number }, min: number, max: number) => {
-		const a = rand() * Math.PI * 2;
-		const d = between(min, max) * c.scale;
-		return [c.x + Math.cos(a) * d, c.z + Math.sin(a) * d, a] as const;
-	};
+	// 6. Ambient life. It looks alive, but none of it is in the spawn table, so it never scores.
 	const add = (
 		kind: AmbientKind,
 		x: number,
@@ -316,51 +335,46 @@ export function generateReef(seed: number): ReefLayout {
 		above: number,
 		rotY = rand() * Math.PI * 2
 	) => ambient.push({ kind, x, y: Math.min(floorY(seed, x, z) + above, -1.5), z, rotY });
-
-	clusters.forEach((c, i) => {
+	const beside = (m: RockShape, extra: number) => {
+		const a = rand() * Math.PI * 2;
+		const d = Math.max(m.sx, m.sz) * 1.15 + extra;
+		return [m.x + Math.cos(a) * d, m.z + Math.sin(a) * d, a] as const;
+	};
+	mounds.forEach((m, i) => {
 		if (i % 3 === 0) {
-			// A pair of butterflyfish circling the coral head.
-			const [x, z] = near(c, 2.5, 4);
+			const [x, z] = beside(m, 1.5);
 			add('butterflyfish', x, z, between(1, 2.5));
 			add('butterflyfish', x + 0.6, z + 0.4, between(1, 2.5));
 		}
-		if (c.kind === 'coral-bommie' && i % 2 === 0) {
-			const [x, z, a] = near(c, 1.9, 2.2);
+		if (i % 3 === 1) {
+			const [x, z, a] = beside(m, 0.6);
 			add('grouper', x, z, 0.9, -a + Math.PI / 2);
 		}
-		if ((c.kind === 'encrusted-reef-boulder' || c.kind === 'coral-bommie') && i % 4 === 1) {
-			// Moray peeking out at the base, facing away from the rock.
-			const [x, z, a] = near(c, 1.3, 1.5);
+		if (i % 4 === 2) {
+			// Moray at the base of the mound, facing out.
+			const [x, z, a] = beside(m, -0.3);
 			add('moray', x, z, 0, Math.PI / 2 - a);
 		}
-		if (i % 3 === 1) {
-			const [x, z] = near(c, 3, 4.5);
+		if (i % 3 === 2) {
+			const [x, z] = beside(m, 1.2);
 			add('anemone', x, z, 0);
 		}
-		if (i % 4 === 2) {
-			const [x, z] = near(c, 3.5, 5);
+		if (i % 4 === 0) {
+			const [x, z] = beside(m, 2);
 			add('clam', x, z, 0);
 		}
 	});
 	for (let k = 0; k < 5; k++) {
-		const at = spot(1);
-		if (at) add('crab', at[0], at[1], 0);
+		const x = between(-AREA, AREA);
+		const z = between(-AREA, AREA);
+		if (free(x, z, 1)) add('crab', x, z, 0);
 	}
-	for (let k = 0; k < 3; k++) {
-		const at = spot(2);
-		if (at) add('barracuda', at[0], at[1], between(5, 8));
-	}
+	for (let k = 0; k < 3; k++) add('barracuda', between(-40, 40), between(-40, 30), between(5, 8));
 
-	return { props, ambient, colliders };
+	return { rocks, props, ambient, colliders };
 }
 
-/** Rocks and reef colliders as one list, for the diver and line-of-sight checks. */
+/** Every collision sphere on the reef, for the diver and line-of-sight checks. */
 export function obstacles(seed: number): Sphere[] {
-	const rocks = generateRocks(seed).map((r) => ({
-		x: r.position[0],
-		y: r.position[1],
-		z: r.position[2],
-		radius: r.radius
-	}));
-	return [...rocks, ...reefLayout(seed).colliders];
+	return reefLayout(seed).colliders;
 }
