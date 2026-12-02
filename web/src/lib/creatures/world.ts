@@ -40,7 +40,10 @@ export function createCreatures(seed: number): Creature[] {
 			return new Octopus(id, speciesId, position, facing, rockCamouflage(den.tone));
 		}
 		if (id.startsWith('manta-')) return new Ray(id, speciesId, 'manta', entry.windows ?? [], rand);
-		if (id.startsWith('shark-')) return new Ray(id, speciesId, 'shark', entry.windows ?? [], rand);
+		if (id.startsWith('shark-')) {
+			const floor = (x: number, z: number) => groundAt(seed, x, z);
+			return new Ray(id, speciesId, 'shark', entry.windows ?? [], rand, floor);
+		}
 		if (id.startsWith('eagle-ray-')) return new Ray(id, speciesId, 'eagleRay', [], rand);
 		// Everything else is a reef regular: `{kind}-{i}` lives at the layout's i-th home.
 		const [kind, index] = splitId(id);

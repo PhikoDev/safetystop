@@ -68,7 +68,7 @@ embedding only on phiko.dev.
 
 ```html
 <iframe
-  src="https://safetystop.phiko.dev/play?embed=1&challenge=today"
+  src="https://safetystop.phiko.dev/play?embed=1"
   allow="fullscreen; autoplay"
   style="width: 100%; aspect-ratio: 16 / 9; border: 0"
 ></iframe>
@@ -90,5 +90,5 @@ Messages: `safetystop:ready` `{ seed, challenge }` and `safetystop:ended`
 
 - [ ] `https://api.safetystop.phiko.dev/health/ready` → `Healthy`
 - [ ] `https://api.safetystop.phiko.dev/species` lists 19 species
-- [ ] Play a dive on https://safetystop.phiko.dev/play?challenge=today, submit it, see the board
+- [ ] Play a dive on https://safetystop.phiko.dev/play, submit it, see the board
 - [ ] Embed works from phiko.dev, and is refused from any other site

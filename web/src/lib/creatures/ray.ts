@@ -55,7 +55,9 @@ export class Ray implements Creature {
 		readonly speciesId: string,
 		readonly kind: Extract<CreatureKind, 'manta' | 'eagleRay' | 'shark'>,
 		readonly windows: readonly [number, number][],
-		readonly rand: () => number
+		readonly rand: () => number,
+		/** Seabed height at (x, z): the shark swims low and must stay above it. */
+		readonly floorAt: (x: number, z: number) => number = () => -Infinity
 	) {}
 
 	update(dt: number, ctx: WorldContext) {
@@ -118,7 +120,8 @@ export class Ray implements Creature {
 			if (this.#tmp.lengthSq() < 1e-4) this.#tmp.set(-this.heading.z, 0, this.heading.x);
 			this.#veer.addScaledVector(this.#tmp.normalize(), dt * 5 * (1 - d / SHARK_WARN_M));
 		}
-		this.position.y = Math.min(-1.5, this.position.y);
+		const floor = this.floorAt(this.position.x, this.position.z) + 1.2;
+		this.position.y = Math.max(floor, Math.min(-3, this.position.y));
 		this.distanceToDiver = ctx.diverPosition.distanceTo(this.position);
 	}
 
@@ -128,8 +131,8 @@ export class Ray implements Creature {
 			if (i < 0 || this.#done.has(i)) return;
 			this.#done.add(i);
 			const [start, end] = this.windows[i];
-			// The shark patrols a little closer and lower than the manta.
-			if (this.kind === 'shark') this.#plan(ctx, start, end - start, 24, 6, -1.5);
+			// The shark patrols a little closer than the manta and well below the diver.
+			if (this.kind === 'shark') this.#plan(ctx, start, end - start, 24, 6, -3);
 			else this.#plan(ctx, start, end - start, 32, 8, 0);
 		} else {
 			if (this.#done.size > 0 || !ctx.stopActive) return;
@@ -156,7 +159,8 @@ export class Ray implements Creature {
 			side * (this.rand() < 0.5 ? -1 : 1)
 		);
 		const base = ctx.diverPosition.clone().add(lateral);
-		base.y = Math.min(-2, ctx.diverPosition.y + dy);
+		// Sharks keep to deeper water than the rays.
+		base.y = Math.min(this.kind === 'shark' ? -4 : -2, ctx.diverPosition.y + dy);
 		this.#pass = {
 			from: base.clone().addScaledVector(dir, -half),
 			to: base.clone().addScaledVector(dir, half),

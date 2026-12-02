@@ -237,6 +237,25 @@ describe('shark', () => {
 		}
 	});
 
+	it('passes deeper than the diver but never through the seabed', () => {
+		const floor = () => -8;
+		const shark = new Ray(
+			'shark-0',
+			'whitetip-reef-shark',
+			'shark',
+			[WINDOW],
+			mulberry32(5),
+			floor
+		);
+		const diver = new Vector3(0, -3, 10);
+		shark.update(1 / 60, ctx({ gameMs: WINDOW[0], diverPosition: diver }));
+		expect(shark.position.y).toBeLessThan(-4.5);
+		const low = ctx({ gameMs: WINDOW[0] + 5000, diverPosition: new Vector3(0, -7.5, 10) });
+		const deep = new Ray('shark-0', 'whitetip-reef-shark', 'shark', [WINDOW], mulberry32(5), floor);
+		for (let f = 0; f < 120; f++) deep.update(1 / 60, low);
+		expect(deep.position.y).toBeGreaterThanOrEqual(-8 + 1.2);
+	});
+
 	it('bites a diver who chases it down', () => {
 		const shark = new Ray('shark-0', 'whitetip-reef-shark', 'shark', [WINDOW], mulberry32(9));
 		shark.update(1 / 60, ctx({ gameMs: WINDOW[0] }));
