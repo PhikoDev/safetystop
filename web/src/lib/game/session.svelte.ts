@@ -55,6 +55,13 @@ export class DiveSession {
 	shots = $state.raw<Shot[]>([]);
 	focus = $state.raw<Focus | null>(null);
 	score = $derived(scoreDive(this.photos, this.dive));
+	/** A shark is inside its warning distance (HUD alert). */
+	sharkClose = $state(false);
+	/**
+	 * Bitten by the shark: the dive ends on the spot with no score. Client-only: the
+	 * dive log has no positions, so a bitten dive is simply never submitted.
+	 */
+	bitten = $state(false);
 
 	/**
 	 * Diver pose and motion, written by the diver controller every frame and read by
@@ -96,6 +103,14 @@ export class DiveSession {
 
 	pause() {
 		if (this.status === 'diving') this.status = 'paused';
+	}
+
+	/** The shark bit: the dive is over, nothing is scored or submitted. */
+	biteByShark() {
+		if (this.status !== 'diving') return;
+		this.bitten = true;
+		this.sharkClose = false;
+		this.status = 'ended';
 	}
 
 	/** Game time for events: whole game-ms, monotonic. */

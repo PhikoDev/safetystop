@@ -40,6 +40,7 @@
 
 	const warning = $derived.by(() => {
 		if (session.status !== 'diving') return null;
+		if (session.sharkClose) return { level: 'violation', text: 'Shark! Back off' };
 		if (dive.ascentLevel === 'violation') return { level: 'violation', text: 'Slow down!' };
 		const air = airLevel(dive.airBar);
 		if (air === 'critical') return { level: 'violation', text: 'Air critical: surface now' };

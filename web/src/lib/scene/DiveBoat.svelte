@@ -37,7 +37,7 @@
 		const around = 14;
 		const pos: number[] = [];
 		const col: number[] = [];
-		const antifoul = new Color('#5a1f1c');
+		const antifoul = new Color('#7d3a33');
 		const stripe = new Color('#1d4a73');
 		const topsides = new Color('#e9eef0');
 		const grid: Vector3[][] = [];
@@ -94,6 +94,18 @@
 		roughness: 0.45,
 		side: DoubleSide
 	});
+	// Seen from below, the hull is lit by light scattered up from the water and the sand,
+	// not by the sun: add that water-coloured upwelling on downward-facing surfaces so the
+	// underside reads as a painted hull instead of a black cut-out.
+	hullMaterial.onBeforeCompile = (shader) => {
+		shader.fragmentShader = shader.fragmentShader.replace(
+			'#include <emissivemap_fragment>',
+			`#include <emissivemap_fragment>
+			float facingDown = clamp(dot(normal, (viewMatrix * vec4(0.0, -1.0, 0.0, 0.0)).xyz), 0.0, 1.0);
+			totalEmissiveRadiance += (diffuseColor.rgb * 0.75 + vec3(0.015, 0.05, 0.065)) *
+				vec3(0.55, 0.85, 0.95) * (0.2 + 0.6 * facingDown);`
+		);
+	};
 	const white = new MeshStandardMaterial({ color: '#eef2f3', roughness: 0.5 });
 	const glass = new MeshStandardMaterial({ color: '#1b2c36', roughness: 0.15, metalness: 0.2 });
 	const steel = new MeshStandardMaterial({ color: '#9aa4aa', roughness: 0.3, metalness: 0.8 });

@@ -95,8 +95,8 @@
 		{/if}
 		<p class="hint">
 			Photograph rare creatures up close and centred. Watch your air, ascend slower than 9 m/min,
-			and don't skip the stop. Then find the boat: your computer points the way, and its anchor line
-			leads you up.
+			and don't skip the stop. Give the shark room: crowd it and it bites. Then find the boat: your
+			computer points the way, and its anchor line leads you up.
 		</p>
 	</div>
 {:else if session.status === 'paused'}
@@ -107,34 +107,44 @@
 {:else if session.status === 'ended'}
 	<div class="screen">
 		<h2>
-			{dive.endReason === 'outOfAir'
-				? 'Out of air'
-				: surfacedFromBoat < BOAT_REACH_M
-					? 'Back on the boat'
-					: `Surfaced ${Math.round(surfacedFromBoat)} m from the boat`}
+			{session.bitten
+				? 'Bitten by a shark'
+				: dive.endReason === 'outOfAir'
+					? 'Out of air'
+					: surfacedFromBoat < BOAT_REACH_M
+						? 'Back on the boat'
+						: `Surfaced ${Math.round(surfacedFromBoat)} m from the boat`}
 		</h2>
 		{#if dive.endReason === 'surfaced' && surfacedFromBoat >= BOAT_REACH_M}
 			<p class="hint">The crew came round to pick you up. Next time, follow the anchor line up.</p>
 		{/if}
-		<p class="final"><span>{score.total}</span> points</p>
-		<dl class="summary">
-			<dt>Photos</dt>
-			<dd>{signed(score.photoTotal)}</dd>
-			{#if score.ascentPenalty}
-				<dt>Fast ascents ×{dive.ascentViolations}</dt>
-				<dd class="bad">−{score.ascentPenalty}</dd>
-			{/if}
-			{#if score.stopAdjustment}
-				<dt>Safety stop</dt>
-				<dd class:bad={score.stopAdjustment < 0} class:good={score.stopAdjustment > 0}>
-					{signed(score.stopAdjustment)}
-				</dd>
-			{/if}
-			{#if score.outOfAirPenalty}
-				<dt>Out of air (½)</dt>
-				<dd class="bad">−{score.outOfAirPenalty}</dd>
-			{/if}
-		</dl>
+		{#if session.bitten}
+			<p class="hint">
+				You crowded a whitetip reef shark and it bit. The dive is over and nothing counts. Stay
+				about 4 metres away: close enough for a great photo, far enough to keep it calm.
+			</p>
+		{/if}
+		<p class="final"><span>{session.bitten ? 0 : score.total}</span> points</p>
+		{#if !session.bitten}
+			<dl class="summary">
+				<dt>Photos</dt>
+				<dd>{signed(score.photoTotal)}</dd>
+				{#if score.ascentPenalty}
+					<dt>Fast ascents ×{dive.ascentViolations}</dt>
+					<dd class="bad">−{score.ascentPenalty}</dd>
+				{/if}
+				{#if score.stopAdjustment}
+					<dt>Safety stop</dt>
+					<dd class:bad={score.stopAdjustment < 0} class:good={score.stopAdjustment > 0}>
+						{signed(score.stopAdjustment)}
+					</dd>
+				{/if}
+				{#if score.outOfAirPenalty}
+					<dt>Out of air (½)</dt>
+					<dd class="bad">−{score.outOfAirPenalty}</dd>
+				{/if}
+			</dl>
+		{/if}
 		{#if gallery.length}
 			<ul class="gallery">
 				{#each gallery as shot (shot.tMs)}
@@ -146,7 +156,7 @@
 					</li>
 				{/each}
 			</ul>
-		{:else}
+		{:else if !session.bitten}
 			<p class="hint">No scoring photos this time. Get closer, and approach slowly.</p>
 		{/if}
 		<dl class="summary stats">
@@ -159,7 +169,9 @@
 			<dt>Safety stop</dt>
 			<dd class:bad={stopResult === 'Skipped'}>{stopResult}</dd>
 		</dl>
-		<Logbook {session} />
+		{#if !session.bitten}
+			<Logbook {session} />
+		{/if}
 		<div class="actions">
 			<a href={resolve('/play')} data-sveltekit-reload>Dive again</a>
 			<a href={resolve('/')} class="secondary">Home</a>

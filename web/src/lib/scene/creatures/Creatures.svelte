@@ -6,7 +6,7 @@
 	import { School } from '#lib/creatures/school.ts';
 	import { Turtle } from '#lib/creatures/turtle.ts';
 	import { Octopus } from '#lib/creatures/octopus.ts';
-	import { Ray } from '#lib/creatures/ray.ts';
+	import { Ray, sharkThreat } from '#lib/creatures/ray.ts';
 	import { Resident } from '#lib/creatures/resident.ts';
 	import FishSchool from './FishSchool.svelte';
 	import TurtleModel from './TurtleModel.svelte';
@@ -20,6 +20,10 @@
 	}
 
 	let { session, creatures }: Props = $props();
+
+	const shark = $derived(
+		creatures.find((c): c is Ray => c instanceof Ray && c.kind === 'shark') ?? null
+	);
 
 	// svelte-ignore state_referenced_locally
 	const ctx: WorldContext = {
@@ -39,6 +43,10 @@
 		ctx.stopActive = session.status === 'diving' && session.stopActive;
 		ctx.stopElapsedMs = session.dive.stopElapsedMs;
 		updateCreatures(creatures, Math.min(delta, 0.1), ctx);
+		if (session.status !== 'diving') return;
+		const threat = shark ? sharkThreat(shark.distanceToDiver) : 'none';
+		if (threat === 'bite') session.biteByShark();
+		else session.sharkClose = threat === 'warning';
 	});
 </script>
 

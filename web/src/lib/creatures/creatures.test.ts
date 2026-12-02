@@ -4,7 +4,7 @@ import { mulberry32 } from '#lib/sim/prng.ts';
 import { RULES } from '#lib/sim/constants.ts';
 import { Octopus } from './octopus';
 import { School } from './school';
-import { Ray } from './ray';
+import { Ray, SHARK_BITE_M, SHARK_WARN_M, sharkThreat } from './ray';
 import { createCreatures } from './world';
 import { evaluateShot } from './photo';
 import { Resident } from './resident';
@@ -199,5 +199,54 @@ describe('Resident', () => {
 			ctx({ diverPosition: new Vector3(0, -10, 0.5), diverVelocity: new Vector3(0, 0, -4) })
 		);
 		expect(a.state).toBe('calm');
+	});
+});
+
+describe('shark', () => {
+	const WINDOW: [number, number] = [60_000, 210_000];
+
+	it('warns inside 4 m and bites inside 1.6 m', () => {
+		expect(sharkThreat(Infinity)).toBe('none');
+		expect(sharkThreat(SHARK_WARN_M + 0.1)).toBe('none');
+		expect(sharkThreat(3)).toBe('warning');
+		expect(sharkThreat(SHARK_BITE_M - 0.1)).toBe('bite');
+	});
+
+	it('never bites a diver who holds still, even right in its path', () => {
+		for (const seed of [1, 2, 3, 4, 5, 6]) {
+			for (const ahead of [3, 6, 12]) {
+				const shark = new Ray(
+					'shark-0',
+					'whitetip-reef-shark',
+					'shark',
+					[WINDOW],
+					mulberry32(seed)
+				);
+				const start = ctx({ gameMs: WINDOW[0] });
+				shark.update(1 / 60, start);
+				// The diver drops into the shark's course, `ahead` metres in front of it, and waits.
+				const diver = shark.position.clone().addScaledVector(shark.heading, ahead);
+				let closest = Infinity;
+				for (let f = 1; f < 60 * 30; f++) {
+					const gameMs = WINDOW[0] + (f / 60) * 6000;
+					shark.update(1 / 60, ctx({ gameMs, diverPosition: diver }));
+					closest = Math.min(closest, shark.distanceToDiver);
+				}
+				expect(closest, `seed ${seed}, ${ahead} m ahead`).toBeGreaterThan(SHARK_BITE_M);
+			}
+		}
+	});
+
+	it('bites a diver who chases it down', () => {
+		const shark = new Ray('shark-0', 'whitetip-reef-shark', 'shark', [WINDOW], mulberry32(9));
+		shark.update(1 / 60, ctx({ gameMs: WINDOW[0] }));
+		let bitten = false;
+		for (let f = 1; f < 60 * 10 && !bitten; f++) {
+			// Swimming straight at it, faster than it can swerve.
+			const diver = shark.position.clone().addScaledVector(shark.heading, 1);
+			shark.update(1 / 60, ctx({ gameMs: WINDOW[0] + f * 100, diverPosition: diver }));
+			bitten = sharkThreat(shark.distanceToDiver) === 'bite';
+		}
+		expect(bitten).toBe(true);
 	});
 });

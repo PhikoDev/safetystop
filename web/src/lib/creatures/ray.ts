@@ -7,6 +7,21 @@ const FLEE_RADIUS = 4.5;
 const FLEE_TRIGGER_SPEED = 1.8;
 const FLEE_SECONDS = 4;
 
+/**
+ * The shark doesn't flee. Inside `SHARK_WARN_M` it eases away from the diver (so it never
+ * swims into someone holding still) and the HUD warns; a diver who chases it inside
+ * `SHARK_BITE_M` gets bitten, which ends the dive. The ideal photo range (4 m) is right at
+ * the edge of the warning zone: the best shot means getting close without crowding it.
+ */
+export const SHARK_WARN_M = 4;
+export const SHARK_BITE_M = 1.6;
+
+export type SharkThreat = 'none' | 'warning' | 'bite';
+
+export function sharkThreat(distanceM: number): SharkThreat {
+	return distanceM < SHARK_BITE_M ? 'bite' : distanceM < SHARK_WARN_M ? 'warning' : 'none';
+}
+
 interface Pass {
 	from: Vector3;
 	to: Vector3;
@@ -48,6 +63,7 @@ export class Ray implements Creature {
 		const pass = this.#pass;
 		if (!pass) {
 			this.present = false;
+			this.distanceToDiver = Infinity;
 			return;
 		}
 
@@ -56,6 +72,7 @@ export class Ray implements Creature {
 			this.#pass = null;
 			this.present = false;
 			this.#veer.set(0, 0, 0);
+			this.distanceToDiver = Infinity;
 			return;
 		}
 		this.present = true;
@@ -63,6 +80,11 @@ export class Ray implements Creature {
 		this.heading.subVectors(pass.to, pass.from).normalize();
 		this.position.lerpVectors(pass.from, pass.to, p);
 		this.position.y += Math.sin(p * Math.PI * 3) * 0.6;
+
+		if (this.kind === 'shark') {
+			this.#keepDistance(dt, ctx);
+			return;
+		}
 
 		const close = ctx.diverPosition.distanceTo(this.position) < FLEE_RADIUS;
 		if (
@@ -79,6 +101,25 @@ export class Ray implements Creature {
 		}
 		this.position.add(this.#veer);
 		this.position.y = Math.min(-1.5, this.position.y);
+	}
+
+	/** Distance from the diver right now (Infinity while the shark isn't around). */
+	distanceToDiver = Infinity;
+
+	/** Shark: ease away from a diver inside the warning zone, never into them. */
+	#keepDistance(dt: number, ctx: WorldContext) {
+		this.position.add(this.#veer);
+		const d = ctx.diverPosition.distanceTo(this.position);
+		if (d < SHARK_WARN_M) {
+			// Swerve sideways (perpendicular to its course), harder the closer the diver is;
+			// pushing straight back would just stall it in front of them.
+			this.#tmp.subVectors(this.position, ctx.diverPosition).setY(0);
+			this.#tmp.addScaledVector(this.heading, -this.#tmp.dot(this.heading));
+			if (this.#tmp.lengthSq() < 1e-4) this.#tmp.set(-this.heading.z, 0, this.heading.x);
+			this.#veer.addScaledVector(this.#tmp.normalize(), dt * 5 * (1 - d / SHARK_WARN_M));
+		}
+		this.position.y = Math.min(-1.5, this.position.y);
+		this.distanceToDiver = ctx.diverPosition.distanceTo(this.position);
 	}
 
 	#maybeStartPass(ctx: WorldContext) {
