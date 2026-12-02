@@ -4,6 +4,7 @@
 		BufferAttribute,
 		BufferGeometry,
 		Color,
+		Euler,
 		Matrix4,
 		Mesh,
 		MeshStandardMaterial,
@@ -13,6 +14,9 @@
 	import { rockGeometry, type RockShape } from '#lib/reef/rocks.ts';
 	import { staticGeometry } from './models.ts';
 	import { underwater } from './water.ts';
+	import { stoneMaterial } from './stone.ts';
+	import { ruinGeometry } from '#lib/city/build.ts';
+	import type { Ruin } from '#lib/city/plan.ts';
 
 	interface Props {
 		seed: number;
@@ -44,7 +48,41 @@
 		}
 	);
 
+	const stone = stoneMaterial();
+
 	let tiles = $state.raw<Mesh[]>([]);
+
+	/** Ruins of one tile in one geometry: positions, smooth normals, RGB8 colour. */
+	function mergeStone(parts: BufferGeometry[]) {
+		const count = parts.reduce((n, g) => n + g.getAttribute('position').count, 0);
+		const position = new Float32Array(count * 3);
+		const normal = new Float32Array(count * 3);
+		const color = new Uint8Array(count * 3);
+		let o = 0;
+		for (const g of parts) {
+			const pos = g.getAttribute('position');
+			const nrm = g.getAttribute('normal');
+			const col = g.getAttribute('color');
+			for (let i = 0; i < pos.count; i++, o++) {
+				position[o * 3] = pos.getX(i);
+				position[o * 3 + 1] = pos.getY(i);
+				position[o * 3 + 2] = pos.getZ(i);
+				normal[o * 3] = nrm.getX(i);
+				normal[o * 3 + 1] = nrm.getY(i);
+				normal[o * 3 + 2] = nrm.getZ(i);
+				color[o * 3] = Math.min(255, col.getX(i) * 255);
+				color[o * 3 + 1] = Math.min(255, col.getY(i) * 255);
+				color[o * 3 + 2] = Math.min(255, col.getZ(i) * 255);
+			}
+			g.dispose();
+		}
+		const geo = new BufferGeometry();
+		geo.setAttribute('position', new BufferAttribute(position, 3));
+		geo.setAttribute('normal', new BufferAttribute(normal, 3));
+		geo.setAttribute('color', new BufferAttribute(color, 3, true));
+		geo.computeBoundingSphere();
+		return geo;
+	}
 
 	const tileKey = (x: number, z: number) => `${Math.floor(x / TILE)},${Math.floor(z / TILE)}`;
 
@@ -59,20 +97,26 @@
 
 		// Local build-time grouping, not reactive state.
 		// eslint-disable-next-line svelte/prefer-svelte-reactivity
-		const byTile = new Map<string, { props: PropPlacement[]; rocks: RockShape[] }>();
+		const byTile = new Map<string, { props: PropPlacement[]; rocks: RockShape[]; ruins: Ruin[] }>();
 		const bucket = (x: number, z: number) => {
 			const key = tileKey(x, z);
 			let b = byTile.get(key);
-			if (!b) byTile.set(key, (b = { props: [], rocks: [] }));
+			if (!b) byTile.set(key, (b = { props: [], rocks: [], ruins: [] }));
 			return b;
 		};
 		for (const p of layout.props) bucket(p.x, p.z).props.push(p);
 		for (const r of layout.rocks) bucket(r.x, r.z).rocks.push(r);
+		for (const r of layout.city.ruins) bucket(r.x, r.z).ruins.push(r);
 
-		tiles = [...byTile.values()].map(({ props, rocks }) => {
-			const mesh = new Mesh(mergeTile(props, rocks.map(rockGeometry), geometries), material);
-			mesh.matrixAutoUpdate = false;
-			return mesh;
+		tiles = [...byTile.values()].flatMap(({ props, rocks, ruins }) => {
+			const reef = new Mesh(mergeTile(props, [], geometries), material);
+			reef.matrixAutoUpdate = false;
+			const solid = [...ruins.map(ruinGeometry), ...rocks.map(rockGeometry)];
+			if (!solid.length) return [reef];
+			// Ruins and natural rock share the weathered-stone material.
+			const city = new Mesh(mergeStone(solid), stone);
+			city.matrixAutoUpdate = false;
+			return [reef, city];
 		});
 		onready?.();
 	}
@@ -97,6 +141,7 @@
 		const v = new Vector3();
 		const c = new Color();
 		const hsl = { h: 0, s: 0, l: 0 };
+		const euler = new Euler();
 		let o = 0;
 
 		for (const g of rocks) {
@@ -120,8 +165,10 @@
 			g.computeBoundingBox();
 			const height = Math.max(g.boundingBox!.max.y, 0.01);
 			const swayK = PROPS[p.kind].sway;
-			const [dh, ds, dl] = p.hsl;
-			m.makeRotationY(p.rotY).scale(v.setScalar(p.scale)).setPosition(p.x, p.y, p.z);
+			const [hue, satMul, dl] = p.hsl;
+			m.makeRotationFromEuler(euler.set(0, p.rotY, p.tilt ?? 0, 'YXZ'))
+				.scale(v.setScalar(p.scale))
+				.setPosition(p.x, p.y, p.z);
 			for (let i = 0; i < pos.count; i++, o++) {
 				const localY = pos.getY(i);
 				v.fromBufferAttribute(pos, i).applyMatrix4(m);
@@ -129,11 +176,9 @@
 				position[o * 3 + 1] = v.y;
 				position[o * 3 + 2] = v.z;
 				c.setRGB(col.getX(i), col.getY(i), col.getZ(i)).getHSL(hsl);
-				c.setHSL(
-					(hsl.h + dh + 1) % 1,
-					Math.max(0, hsl.s + ds),
-					Math.min(1, Math.max(0, hsl.l + dl))
-				);
+				// Palette pieces take the palette hue, keeping a little of the model's own variation.
+				const h = hue < 0 ? hsl.h : (hue + (hsl.h - 0.5) * 0.08 + 1) % 1;
+				c.setHSL(h, Math.min(1, hsl.s * satMul), Math.min(1, Math.max(0, hsl.l + dl)));
 				// Contact shadow: the lowest ~40 cm darken toward the base.
 				const shade = 0.6 + 0.4 * Math.min(1, (localY * p.scale) / 0.4);
 				color[o * 3] = Math.min(255, c.r * shade * 255);

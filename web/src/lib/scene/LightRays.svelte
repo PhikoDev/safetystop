@@ -1,6 +1,16 @@
 <script lang="ts">
-	import { T, useTask } from '@threlte/core';
-	import { AdditiveBlending, ConeGeometry, DoubleSide, ShaderMaterial } from 'three';
+	import { T, useTask, useThrelte } from '@threlte/core';
+	import {
+		AdditiveBlending,
+		ConeGeometry,
+		DoubleSide,
+		Group,
+		Mesh,
+		Quaternion,
+		ShaderMaterial,
+		Vector3
+	} from 'three';
+	import { SUN_UNDERWATER } from './sun.ts';
 	import { mulberry32 } from '#lib/sim/prng.ts';
 
 	interface Props {
@@ -8,12 +18,13 @@
 		seed?: number;
 	}
 
-	let { count = 14, seed = 7 }: Props = $props();
+	let { count = 18, seed = 7 }: Props = $props();
 
 	/**
-	 * God rays: open cones hanging from the surface, additive and depth-write off,
-	 * fading out with distance from the surface. Cheap (one draw call per ray, no
-	 * post-processing), which matters for the mobile target.
+	 * Light shafts: open cones hanging from the surface, additive and depth-write off,
+	 * fading out with depth. They all slant along the refracted sun direction, so they're
+	 * parallel like real shafts, and they wrap around the diver so there are always some
+	 * nearby. Real geometry, so they sit correctly in the water at any viewing angle.
 	 */
 	const material = new ShaderMaterial({
 		transparent: true,
@@ -48,32 +59,45 @@
 	// Tip at y=0 (the surface), base at y=-1, so scale.y is simply the ray length.
 	geometry.translate(0, -0.5, 0);
 
-	const rays = $derived.by(() => {
-		const rand = mulberry32(seed);
-		return Array.from({ length: count }, () => ({
-			x: (rand() - 0.5) * 70,
-			z: (rand() - 0.5) * 70,
-			radius: 1.5 + rand() * 3,
-			length: 14 + rand() * 10,
-			tilt: 0.12 + rand() * 0.08,
+	/** Shafts live in an 80 m square that follows the diver (wrapping like a treadmill). */
+	const SPAN = 80;
+	// svelte-ignore state_referenced_locally
+	const rand = mulberry32(seed);
+	// Cone axis (+y) turned onto the sun direction: the shafts slant down, away from the sun.
+	const slant = new Quaternion().setFromUnitVectors(new Vector3(0, 1, 0), SUN_UNDERWATER);
+	const group = new Group();
+	// svelte-ignore state_referenced_locally
+	const rays = Array.from({ length: count }, () => {
+		const mesh = new Mesh(geometry, material);
+		mesh.quaternion.copy(slant);
+		mesh.renderOrder = 10;
+		mesh.frustumCulled = false;
+		group.add(mesh);
+		return {
+			mesh,
+			x: rand() * SPAN,
+			z: rand() * SPAN,
+			radius: 1.2 + rand() * 2.8,
+			length: 14 + rand() * 12,
 			phase: rand() * Math.PI * 2
-		}));
+		};
 	});
 
-	let time = $state(0);
+	const { camera } = useThrelte();
+	const wrap = (v: number, centre: number) =>
+		centre + ((((v - centre) % SPAN) + SPAN * 1.5) % SPAN) - SPAN / 2;
+
+	// Updated imperatively: no reactive state touched per frame.
+	let time = 0;
 	useTask((delta) => {
 		time += delta;
 		material.uniforms.uTime.value = time;
+		const { x, z } = camera.current.position;
+		for (const r of rays) {
+			r.mesh.position.set(wrap(r.x, x), 0, wrap(r.z, z));
+			r.mesh.scale.set(r.radius * (1 + Math.sin(time * 0.2 + r.phase) * 0.15), r.length, r.radius);
+		}
 	});
 </script>
 
-{#each rays as ray, i (i)}
-	<T.Mesh
-		{geometry}
-		{material}
-		position={[ray.x, 0, ray.z]}
-		rotation={[ray.tilt + Math.sin(time * 0.15 + ray.phase) * 0.03, 0, ray.tilt * 0.5]}
-		scale={[ray.radius, ray.length, ray.radius]}
-		renderOrder={10}
-	/>
-{/each}
+<T is={group} />

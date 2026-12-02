@@ -5,6 +5,8 @@
 	import { species } from '#lib/sim/species.ts';
 	import { formatClock } from './format.ts';
 	import Logbook from './Logbook.svelte';
+	import { reefLayout } from '#lib/reef/layout.ts';
+	import { BOAT_REACH_M } from '#lib/game/boat.ts';
 
 	interface Props {
 		session: DiveSession;
@@ -40,6 +42,14 @@
 		return [...best.values()].sort((a, b) => b.grade.points - a.grade.points);
 	});
 	const signed = (n: number) => (n > 0 ? `+${n}` : `${n}`);
+
+	// Where the diver came up, relative to the boat (read once the dive has ended).
+	const surfacedFromBoat = $derived.by(() => {
+		if (session.status !== 'ended') return 0;
+		const { mooring } = reefLayout(session.seed);
+		const p = session.diver.position;
+		return Math.hypot(p.x - mooring.x, p.z - mooring.z);
+	});
 </script>
 
 {#if session.status === 'ready'}
@@ -85,7 +95,8 @@
 		{/if}
 		<p class="hint">
 			Photograph rare creatures up close and centred. Watch your air, ascend slower than 9 m/min,
-			and don't skip the stop.
+			and don't skip the stop. Then find the boat: your computer points the way, and its anchor line
+			leads you up.
 		</p>
 	</div>
 {:else if session.status === 'paused'}
@@ -95,7 +106,16 @@
 	</div>
 {:else if session.status === 'ended'}
 	<div class="screen">
-		<h2>{dive.endReason === 'outOfAir' ? 'Out of air' : 'Back on the boat'}</h2>
+		<h2>
+			{dive.endReason === 'outOfAir'
+				? 'Out of air'
+				: surfacedFromBoat < BOAT_REACH_M
+					? 'Back on the boat'
+					: `Surfaced ${Math.round(surfacedFromBoat)} m from the boat`}
+		</h2>
+		{#if dive.endReason === 'surfaced' && surfacedFromBoat >= BOAT_REACH_M}
+			<p class="hint">The crew came round to pick you up. Next time, follow the anchor line up.</p>
+		{/if}
 		<p class="final"><span>{score.total}</span> points</p>
 		<dl class="summary">
 			<dt>Photos</dt>

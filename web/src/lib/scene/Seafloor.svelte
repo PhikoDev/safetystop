@@ -35,7 +35,7 @@
 			// Ripple height: wave-formed bands, bent by noise so they never look ruled,
 			// fading in and out across the floor.
 			float sandRipple(vec2 p) {
-				float bend = uwFbm(vec3(p * 0.18, 3.3)) * 6.0;
+				float bend = uwNoise3(vec3(p * 0.18, 3.3)) * 6.0;
 				float r = sin(dot(p, vec2(0.83, 0.55)) * 3.1 + bend);
 				return (r * 0.5 + 0.5) * (0.35 + 0.65 * uwNoise3(vec3(p * 0.07, 7.0)));
 			}`,

@@ -1,8 +1,7 @@
 <script lang="ts">
 	import { T, useTask, useThrelte } from '@threlte/core';
 	import { PerspectiveCamera, Vector3 } from 'three';
-	import { floorY } from '#lib/sim/terrain.ts';
-	import { obstacles as reefObstacles } from '#lib/reef/layout.ts';
+	import { groundAt, obstacles as reefObstacles } from '#lib/reef/layout.ts';
 	import { MAX_FRAME_REAL_S, type DiveSession } from '#lib/game/session.svelte.ts';
 	import Bubbles from './Bubbles.svelte';
 
@@ -115,7 +114,8 @@
 		position.z = Math.max(-WORLD_LIMIT, Math.min(WORLD_LIMIT, position.z));
 		position.y = Math.min(0, position.y);
 
-		const floor = floorY(session.seed, position.x, position.z) + BODY_CLEARANCE;
+		// Sand, or the temple platform and amphitheatre seats where they are.
+		const floor = groundAt(session.seed, position.x, position.z) + BODY_CLEARANCE;
 		if (position.y < floor) {
 			position.y = floor;
 			velocity.y = Math.max(0, velocity.y);

@@ -3,6 +3,7 @@
 	import type { DiveSession } from '#lib/game/session.svelte.ts';
 	import type { Creature } from '#lib/creatures/types.ts';
 	import { evaluateShot } from '#lib/creatures/photo.ts';
+	import { view } from './fx/view.ts';
 	import { obstacles as reefObstacles } from '#lib/reef/layout.ts';
 
 	interface Props {
@@ -30,7 +31,9 @@
 	 */
 	function captureThumbnail(): string {
 		const cam = camera.current;
-		renderer.render(scene, cam);
+		// Same graded image the player sees, when the post-processing chain is on.
+		if (view.render) view.render();
+		else renderer.render(scene, cam);
 		const src = renderer.domElement;
 		// Centre-crop to 16:9 so every thumbnail has the same shape.
 		const srcAspect = src.width / src.height;

@@ -2,6 +2,8 @@
 	import type { DiveSession } from '#lib/game/session.svelte.ts';
 	import { RULES } from '#lib/sim/constants.ts';
 	import { airLevel, formatClock, gasTimeRemainingMin } from './format.ts';
+	import { reefLayout } from '#lib/reef/layout.ts';
+	import { boatBearing, BOAT_REACH_M } from '#lib/game/boat.ts';
 
 	interface Props {
 		session: DiveSession;
@@ -21,6 +23,20 @@
 		{ from: caution, to: violation, level: 'caution' },
 		{ from: violation, to: violation * 1.5, level: 'violation' }
 	];
+	// Compass to the boat, sampled a few times a second (the diver's pose isn't reactive).
+	// svelte-ignore state_referenced_locally
+	const { mooring } = reefLayout(session.seed);
+	let boat = $state({ distance: 0, relative: 0 });
+	$effect(() => {
+		const tick = () => {
+			const d = session.diver;
+			boat = boatBearing(d.position, d.yaw, mooring);
+		};
+		tick();
+		const id = setInterval(tick, 200);
+		return () => clearInterval(id);
+	});
+
 	const fill = (from: number, to: number) =>
 		Math.max(0, Math.min(1, (dive.ascentRate - from) / (to - from)));
 </script>
@@ -42,6 +58,15 @@
 		<span class="value">{Math.round(dive.airBar)}<small>bar</small></span>
 		<span class="gauge"><span style:width="{airPct}%"></span></span>
 		<span class="sub">{gtr} min to reserve</span>
+	</div>
+
+	<div class="cell boat" class:near={boat.distance < BOAT_REACH_M}>
+		<span class="label">Boat</span>
+		<span class="value">
+			<span class="arrow" style:rotate="{-boat.relative}rad" aria-hidden="true">↑</span>
+			{Math.round(boat.distance)}<small>m</small>
+		</span>
+		<span class="sub">{boat.distance < BOAT_REACH_M ? 'overhead' : 'follow the arrow'}</span>
 	</div>
 
 	<div class="cell ascent" data-level={dive.ascentLevel}>
@@ -68,7 +93,7 @@
 		left: max(1rem, env(safe-area-inset-left));
 		bottom: max(1rem, env(safe-area-inset-bottom));
 		display: grid;
-		grid-template-columns: auto auto auto auto;
+		grid-template-columns: auto auto auto auto auto;
 		gap: 0.25rem 1.25rem;
 		padding: 0.75rem 1rem;
 		border-radius: 14px;
@@ -179,6 +204,16 @@
 		50% {
 			opacity: 0.35;
 		}
+	}
+
+	.boat .arrow {
+		display: inline-block;
+		margin-right: 0.2em;
+		color: #5eead4;
+		transition: rotate 0.2s linear;
+	}
+	.boat.near .sub {
+		color: #5eead4;
 	}
 
 	@media (max-width: 560px) {

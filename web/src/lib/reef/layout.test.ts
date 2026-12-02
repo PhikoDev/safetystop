@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { floorY, generateRocks } from '#lib/sim/terrain.ts';
-import { generateReef, obstacles, reefLayout } from './layout';
+import { floorY } from '#lib/sim/terrain.ts';
+import { generateReef, groundAt, obstacles, reefLayout } from './layout';
 
 describe('reef layout', () => {
 	const seed = 20261201;
@@ -12,9 +12,13 @@ describe('reef layout', () => {
 		expect(reefLayout(seed)).toBe(reefLayout(seed)); // memoized
 	});
 
-	it('fills the reef: every scenery rock plus coral mounds, overgrown', () => {
-		expect(reef.rocks.length).toBeGreaterThan(generateRocks(seed).length + 15);
-		expect(reef.props.length).toBeGreaterThan(500);
+	it('builds the city and lets the reef grow over it', () => {
+		const types = new Set(reef.city.ruins.map((r) => r.spec.type));
+		for (const t of ['arch', 'column', 'steps', 'wall', 'amphitheatre', 'paving', 'fountain']) {
+			expect(types).toContain(t);
+		}
+		expect(reef.city.dens.length).toBeGreaterThanOrEqual(8);
+		expect(reef.props.length).toBeGreaterThan(300);
 		for (const homes of Object.values(reef.residents))
 			expect(homes.length).toBeGreaterThanOrEqual(4);
 	});
@@ -25,14 +29,30 @@ describe('reef layout', () => {
 		}
 	});
 
-	it('never buries a prop: everything sits on the sand or on a rock', () => {
-		for (const p of reef.props) {
+	it('never buries a prop below the sand (wrecks are half-buried on purpose)', () => {
+		for (const p of reef.props.filter((p) => !p.kind.startsWith('wreck-'))) {
 			expect(p.y).toBeGreaterThan(floorY(seed, p.x, p.z) - 0.25);
 		}
 	});
 
-	it('gives every rock collision, and the diver and camera use the same list', () => {
-		expect(reef.colliders.length).toBeGreaterThanOrEqual(reef.rocks.length);
+	it('raises the ground on the temple platform', () => {
+		const temple = reef.city.platforms.find((p) => p.kind === 'rect')!;
+		expect(groundAt(seed, temple.x, temple.z)).toBeGreaterThan(floorY(seed, temple.x, temple.z));
+	});
+
+	it('gives the diver and the camera the same obstacles', () => {
 		expect(obstacles(seed)).toEqual(reef.colliders);
+	});
+
+	it('moors the dive boat a swim away from the entry, its anchor on the seabed', () => {
+		const { mooring } = reef;
+		const fromStart = Math.hypot(mooring.x - 0, mooring.z - 14);
+		expect(fromStart).toBeGreaterThanOrEqual(30);
+		expect(fromStart).toBeLessThanOrEqual(46);
+		expect(mooring.anchor.y).toBeLessThan(-10);
+	});
+
+	it('grows Neptune-grass meadows', () => {
+		expect(reef.grass.length).toBeGreaterThan(400);
 	});
 });

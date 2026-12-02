@@ -6,6 +6,7 @@
  * One time uniform drives every patched material.
  */
 import type { MeshStandardMaterial } from 'three';
+import { causticsTarget } from './causticsTexture.ts';
 
 export const water = {
 	uTime: { value: 0 }
@@ -31,41 +32,17 @@ float uwNoise3(vec3 x) {
 }
 float uwFbm(vec3 p) {
 	float v = 0.0, a = 0.5;
-	for (int i = 0; i < 4; i++) { v += a * uwNoise3(p); p *= 2.03; a *= 0.5; }
+	for (int i = 0; i < 3; i++) { v += a * uwNoise3(p); p *= 2.03; a *= 0.5; }
 	return v;
 }
-vec2 uwHash2(vec2 p) {
-	p = vec2(dot(p, vec2(127.1, 311.7)), dot(p, vec2(269.5, 183.3)));
-	return fract(sin(p) * 43758.5453);
-}
-// Cellular noise: the gap between the nearest and second-nearest moving cell points
-// is small along cell borders, which is exactly where caustic light gathers.
-float uwCells(vec2 p, float t) {
-	vec2 i = floor(p);
-	vec2 f = fract(p);
-	float d1 = 8.0, d2 = 8.0;
-	for (int y = -1; y <= 1; y++)
-	for (int x = -1; x <= 1; x++) {
-		vec2 g = vec2(float(x), float(y));
-		vec2 o = uwHash2(i + g);
-		o = 0.5 + 0.42 * sin(t + 6.2831 * o);
-		float d = length(g + o - f);
-		if (d < d1) { d2 = d1; d1 = d; } else if (d < d2) { d2 = d; }
-	}
-	return d2 - d1;
-}
+uniform sampler2D uCausticTex;
+// Two samples of the precomputed caustics texture at different scales and drifts, so
+// the 512-px tile never visibly repeats; deeper water spreads and dims the pattern.
 float uwCaustics(vec3 wp, float t) {
-	// Warp the domain so cells are never regular polygons.
-	vec2 w = vec2(uwNoise3(vec3(wp.xz * 0.21, t * 0.12)), uwNoise3(vec3(wp.zx * 0.21 + 5.0, t * 0.12)));
-	vec2 p = wp.xz * 0.85 + w * 1.6;
-	float a = 1.0 - smoothstep(0.0, 0.085, uwCells(p, t * 0.9));
-	float b = 1.0 - smoothstep(0.0, 0.11, uwCells(p * 1.53 + 3.1, -t * 0.75));
-	// Two nets overlapping: bright where they cross, faint elsewhere.
-	float c = a * 0.55 + b * 0.35 + a * b * 1.3;
-	// Patchy, like light focused through moving swell.
-	c *= 0.3 + 0.9 * uwNoise3(vec3(wp.xz * 0.07, t * 0.06));
-	// Deeper water spreads and dims the pattern.
-	return c * exp(wp.y * 0.06);
+	float a = texture2D(uCausticTex, wp.xz / 6.5 + vec2(t * 0.004, 0.0)).r;
+	float b = texture2D(uCausticTex, wp.xz / 9.3 + vec2(0.31, t * -0.003)).r;
+	float patchy = 0.45 + 0.75 * uwNoise3(vec3(wp.xz * 0.07, t * 0.06));
+	return (a * 0.7 + b * 0.5) * patchy * exp(wp.y * 0.06);
 }
 `;
 
@@ -96,6 +73,7 @@ export function underwater<T extends MeshStandardMaterial>(
 	const { grain = 0.12, caustics = 0.55 } = opts;
 	material.onBeforeCompile = (shader) => {
 		shader.uniforms.uTime = water.uTime;
+		shader.uniforms.uCausticTex = { value: causticsTarget.texture };
 		Object.assign(shader.uniforms, opts.uniforms ?? {});
 		shader.vertexShader = shader.vertexShader
 			.replace(
@@ -132,7 +110,9 @@ export function underwater<T extends MeshStandardMaterial>(
 				`#include <color_fragment>
 				diffuseColor.rgb *= 1.0 + ${grain.toFixed(3)} * (uwNoise3(vUwPos * 7.0) * 2.0 - 1.0)
 					+ ${(grain * 0.8).toFixed(3)} * (uwNoise3(vUwPos * 1.3) * 2.0 - 1.0);
-				${opts.colorGlsl ?? ''}`
+				${opts.colorGlsl ?? ''}
+				// Water absorbs red light first, then green: the deeper the surface, the bluer.
+				diffuseColor.rgb *= exp(-vec3(0.05, 0.018, 0.01) * max(0.0, -vUwPos.y));`
 			)
 			.replace(
 				'#include <normal_fragment_maps>',

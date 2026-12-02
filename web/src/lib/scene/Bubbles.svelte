@@ -4,7 +4,7 @@
 		DynamicDrawUsage,
 		IcosahedronGeometry,
 		InstancedMesh,
-		MeshStandardMaterial,
+		MeshBasicMaterial,
 		Object3D,
 		type Vector3
 	} from 'three';
@@ -35,19 +35,46 @@
 		wobble: number;
 	}
 
-	const bubbles: Bubble[] = [];
-	const mesh = new InstancedMesh(
-		new IcosahedronGeometry(1, 1),
-		new MeshStandardMaterial({
-			color: '#e9fbff',
+	/**
+	 * Air seen in water: almost clear in the middle, a bright silvery rim where light
+	 * reflects off the surface of the bubble (a Fresnel rim, cheap in the fragment shader).
+	 */
+	function bubbleMaterial() {
+		const m = new MeshBasicMaterial({
+			color: '#dff7ff',
 			transparent: true,
-			opacity: 0.55,
-			roughness: 0.1,
-			metalness: 0.3,
-			flatShading: true
-		}),
-		MAX
-	);
+			opacity: 1,
+			depthWrite: false
+		});
+		m.onBeforeCompile = (shader) => {
+			shader.vertexShader = shader.vertexShader
+				.replace(
+					'#include <common>',
+					'#include <common>\nvarying vec3 vBubbleN;\nvarying vec3 vBubbleV;'
+				)
+				.replace(
+					'#include <project_vertex>',
+					`#include <project_vertex>
+					vBubbleN = normalize(normalMatrix * normal);
+					vBubbleV = normalize(-mvPosition.xyz);`
+				);
+			shader.fragmentShader = shader.fragmentShader
+				.replace(
+					'#include <common>',
+					'#include <common>\nvarying vec3 vBubbleN;\nvarying vec3 vBubbleV;'
+				)
+				.replace(
+					'#include <opaque_fragment>',
+					`float rim = pow(1.0 - abs(dot(normalize(vBubbleN), normalize(vBubbleV))), 2.5);
+					diffuseColor.a = 0.08 + rim * 0.75;
+					#include <opaque_fragment>`
+				);
+		};
+		return m;
+	}
+
+	const bubbles: Bubble[] = [];
+	const mesh = new InstancedMesh(new IcosahedronGeometry(1, 2), bubbleMaterial(), MAX);
 	mesh.instanceMatrix.setUsage(DynamicDrawUsage);
 	mesh.frustumCulled = false;
 	mesh.count = 0;
@@ -92,7 +119,11 @@
 				continue;
 			}
 			// Boyle's law: volume ∝ 1/P, so radius ∝ cbrt(P_born / P_now).
-			const radius = b.baseRadius * Math.cbrt(b.bornPressure / pressureAt(-b.y));
+			// Real bubbles split once they grow past ~1 cm, so cap the size.
+			const radius = Math.min(
+				b.baseRadius * Math.cbrt(b.bornPressure / pressureAt(-b.y)),
+				b.baseRadius * 1.8
+			);
 			dummy.position.set(b.x, b.y, b.z);
 			dummy.scale.setScalar(radius);
 			dummy.updateMatrix();

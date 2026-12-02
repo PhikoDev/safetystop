@@ -6,6 +6,7 @@
  * corals exactly on the rock and fit collision spheres without building any geometry.
  */
 import { BufferAttribute, BufferGeometry, Color, IcosahedronGeometry, Vector3 } from 'three';
+import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import { fbm3, noise3 } from './noise.ts';
 
 export interface RockShape {
@@ -53,74 +54,52 @@ export function surface(shape: RockShape, dir: Vector3, out = new Vector3()): Ve
 	);
 }
 
-/** Flat-shaded, vertex-coloured, world-space rock geometry (non-indexed). */
+/**
+ * Smooth-shaded, vertex-coloured, world-space rock geometry (non-indexed, with normals).
+ * Rendered with the ruins' weathered-stone material, which adds silt, algae and crusts,
+ * so natural rock and cut stone look like they've been in the same sea for centuries.
+ */
 export function rockGeometry(shape: RockShape): BufferGeometry {
-	const detail = Math.max(shape.sx, shape.sz) > 2.2 ? 3 : 2;
+	const detail = Math.max(shape.sx, shape.sz) > 2.2 ? 4 : 3;
 	const base = new IcosahedronGeometry(1, detail);
 	const src = base.getAttribute('position');
-	const count = src.count;
-	const position = new Float32Array(count * 3);
+	const position = new Float32Array(src.count * 3);
 	const dir = new Vector3();
 	const p = new Vector3();
-	for (let i = 0; i < count; i++) {
+	for (let i = 0; i < src.count; i++) {
 		dir.fromBufferAttribute(src, i).normalize();
 		surface(shape, dir, p);
 		position.set([p.x, p.y, p.z], i * 3);
 	}
 	base.dispose();
-
-	// Colour per face: up-facing faces carry growth, flanks are rock, the base is shaded.
-	const color = new Float32Array(count * 3);
-	const tone = new Color(ROCK_TONES[shape.tone % ROCK_TONES.length]);
-	const turf = [new Color('#6d7444'), new Color('#7f7a45'), new Color('#5f6c48')];
-	const coralline = [new Color('#a07484'), new Color('#87709a'), new Color('#b0846c')];
-	const sponges = [new Color('#c8823c'), new Color('#b8a03c'), new Color('#a8483c')];
-	const a = new Vector3();
-	const b = new Vector3();
-	const c = new Vector3();
-	const n = new Vector3();
-	const col = new Color();
-	const turfMix = new Color();
-	const height = (CUT * -1 + 1.3) * shape.sy;
-	for (let f = 0; f < count; f += 3) {
-		a.fromArray(position, f * 3);
-		b.fromArray(position, f * 3 + 3);
-		c.fromArray(position, f * 3 + 6);
-		n.subVectors(c, b).cross(b.clone().sub(a)).normalize();
-		if (n.y < 0) n.negate();
-		const cx = (a.x + b.x + c.x) / 3;
-		const cy = (a.y + b.y + c.y) / 3;
-		const cz = (a.z + b.z + c.z) / 3;
-		// Smooth fields (not per-face picks), so neighbouring facets share a colour story.
-		const patch = fbm3(cx * 0.5, cy * 0.5, cz * 0.5, shape.seed + 3, 3);
-		// Growth needs light: tops and gentle shoulders; flanks stay bare rock.
-		const growth = Math.min(1, Math.max(0, (n.y - 0.55) * 2.6)) * (0.4 + patch);
-		const t = Math.min(1, Math.max(0, (patch - 0.3) * 2.5));
-		turfMix
-			.copy(turf[0])
-			.lerp(turf[1], t)
-			.lerp(turf[2], Math.max(0, t - 0.5));
-		col.copy(tone).lerp(turfMix, Math.min(1, growth));
-		const crust = fbm3(cx * 0.8, cy * 0.8, cz * 0.8, shape.seed + 9, 2);
-		if (crust > 0.58)
-			col.lerp(coralline[Math.floor(patch * 2.999)], Math.min(0.75, (crust - 0.58) * 4));
-		// Encrusting sponges on the flanks, and dark hollows.
-		const crustSponge = noise3(cx * 1.2 + 40, cy * 1.2, cz * 1.2, shape.seed + 31);
-		if (n.y < 0.6 && crustSponge > 0.74) col.lerp(sponges[Math.floor(patch * 2.999)], 0.7);
-		if (noise3(cx * 2.2, cy * 2.2, cz * 2.2, shape.seed + 41) < 0.2) col.multiplyScalar(0.62);
-		// Darker streaks down the bare flanks.
-		col.multiplyScalar(0.88 + 0.24 * noise3(cx * 0.6, cy * 3.5, cz * 0.6, shape.seed + 21));
-		// Contact shadow toward the sand, and a little per-facet jitter.
-		const above = (cy - (shape.ground - 0.12)) / Math.max(0.01, height);
-		col.multiplyScalar(
-			(0.55 + 0.45 * Math.min(1, above * 2.2)) *
-				(0.97 + noise3(cx * 5, cy * 5, cz * 5, shape.seed) * 0.06)
-		);
-		for (let k = 0; k < 3; k++) color.set([col.r, col.g, col.b], (f + k) * 3);
-	}
-
-	const geo = new BufferGeometry();
+	// Weld the shared corners so normals come out smooth across faces.
+	let geo = new BufferGeometry();
 	geo.setAttribute('position', new BufferAttribute(position, 3));
+	geo = mergeVertices(geo, 1e-4);
+	geo.computeVertexNormals();
+	geo = geo.toNonIndexed();
+
+	const pos = geo.getAttribute('position');
+	const nrm = geo.getAttribute('normal');
+	const color = new Float32Array(pos.count * 3);
+	const tone = new Color(ROCK_TONES[shape.tone % ROCK_TONES.length]);
+	const turf = new Color('#6d7044');
+	const col = new Color();
+	const height = (CUT * -1 + 1.3) * shape.sy;
+	for (let i = 0; i < pos.count; i++) {
+		const x = pos.getX(i);
+		const y = pos.getY(i);
+		const z = pos.getZ(i);
+		const ny = nrm.getY(i);
+		// Smooth colour fields: growth on top, bare rock on the flanks, shade at the base.
+		const patch = fbm3(x * 0.5, y * 0.5, z * 0.5, shape.seed + 3, 3);
+		const growth = Math.min(1, Math.max(0, (ny - 0.45) * 2.4)) * (0.4 + patch);
+		col.copy(tone).lerp(turf, Math.min(0.8, growth));
+		col.multiplyScalar(0.82 + 0.3 * noise3(x * 0.9, y * 1.8, z * 0.9, shape.seed + 21));
+		const above = (y - (shape.ground - 0.12)) / Math.max(0.01, height);
+		col.multiplyScalar(0.55 + 0.45 * Math.min(1, above * 2.2));
+		color.set([col.r, col.g, col.b], i * 3);
+	}
 	geo.setAttribute('color', new BufferAttribute(color, 3));
 	return geo;
 }
