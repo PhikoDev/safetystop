@@ -1,7 +1,7 @@
 /**
  * The dive's sound, synthesised with the Web Audio API (no audio files):
  * - ambience: low-passed brown noise, the rumble of being underwater;
- * - breathing: regulator hiss on the inhale, bubbles on the exhale;
+ * - breathing: a soft regulator hiss on the inhale, the exhaust burble on the exhale;
  * - camera: shutter click and strobe recharge whine;
  * - dive computer: beeps for ascent warnings, chimes for the safety stop;
  * - the stop itself: the rumble ducks and a soft pad fades in, a calm moment.
@@ -146,36 +146,98 @@ export class Soundscape {
 		void this.#ctx.close();
 	}
 
+	/**
+	 * One breath through a scuba regulator, timed with the bubble visuals:
+	 * - inhale (0–1.4 s): a soft, dark hiss as the demand valve opens, with a faint flutter;
+	 * - exhale (from 2 s): the exhaust burble, low noise chopped by an irregular 10–16 Hz
+	 *   flutter ("blub-blub"), plus a few soft low bubble pops as it rises.
+	 * Every breath varies a little so the loop never sounds mechanical.
+	 */
 	#breathe() {
-		const t = this.#ctx.currentTime;
-		// Inhale: band-passed hiss through the regulator.
-		const hiss = this.#ctx.createBufferSource();
+		const ctx = this.#ctx;
+		const t = ctx.currentTime;
+		const vary = (v: number, by: number) => v * (1 + (Math.random() * 2 - 1) * by);
+
+		// Inhale.
+		const inLen = vary(1.25, 0.12);
+		const hiss = ctx.createBufferSource();
 		hiss.buffer = this.#noise;
-		const bp = this.#ctx.createBiquadFilter();
+		const hp = ctx.createBiquadFilter();
+		hp.type = 'highpass';
+		hp.frequency.value = 500;
+		const bp = ctx.createBiquadFilter();
 		bp.type = 'bandpass';
-		bp.frequency.value = 2800;
-		bp.Q.value = 0.8;
+		bp.frequency.setValueAtTime(vary(1100, 0.1), t);
+		bp.frequency.linearRampToValueAtTime(vary(1500, 0.1), t + inLen);
+		bp.Q.value = 0.7;
+		const lp = ctx.createBiquadFilter();
+		lp.type = 'lowpass';
+		lp.frequency.value = 3200;
+		const flutter = this.#flutter(t, vary(38, 0.15), 0.25, inLen + 0.2);
 		const hg = this.#gain(0, this.#master);
 		hg.gain.setValueAtTime(0.0001, t);
-		hg.gain.exponentialRampToValueAtTime(0.5, t + 0.35);
-		hg.gain.exponentialRampToValueAtTime(0.0001, t + 1.5);
-		hiss.connect(bp).connect(hg);
-		hiss.start(t, Math.random() * 2, 1.6);
-		// Exhale: a stream of bubbles, short pitch-dropping blips.
-		for (let i = 0; i < 18; i++) {
-			const at = t + 2 + i * 0.07 + Math.random() * 0.05;
-			const f = 300 + Math.random() * 500;
-			const o = this.#ctx.createOscillator();
-			o.frequency.setValueAtTime(f, at);
-			o.frequency.exponentialRampToValueAtTime(f * 1.8, at + 0.05);
-			const g = this.#gain(0, this.#master);
-			g.gain.setValueAtTime(0.0001, at);
-			g.gain.exponentialRampToValueAtTime(0.06, at + 0.01);
-			g.gain.exponentialRampToValueAtTime(0.0001, at + 0.06);
+		hg.gain.exponentialRampToValueAtTime(0.16, t + 0.3);
+		hg.gain.setValueAtTime(0.16, t + inLen - 0.45);
+		hg.gain.exponentialRampToValueAtTime(0.0001, t + inLen);
+		hiss.connect(hp).connect(bp).connect(lp).connect(flutter).connect(hg);
+		hiss.start(t, Math.random() * 2, inLen + 0.1);
+
+		// Exhale: the regulator exhaust.
+		const at = t + 2;
+		const outLen = vary(1.6, 0.12);
+		const rumble = ctx.createBufferSource();
+		rumble.buffer = this.#noise;
+		const low = ctx.createBiquadFilter();
+		low.type = 'lowpass';
+		low.frequency.setValueAtTime(vary(520, 0.15), at);
+		low.frequency.linearRampToValueAtTime(320, at + outLen);
+		low.Q.value = 2.5;
+		const burble = this.#flutter(at, vary(13, 0.2), 0.85, outLen + 0.1, true);
+		const eg = this.#gain(0, this.#master);
+		eg.gain.setValueAtTime(0.0001, at);
+		eg.gain.exponentialRampToValueAtTime(0.5, at + 0.12);
+		eg.gain.setValueAtTime(0.5, at + outLen * 0.6);
+		eg.gain.exponentialRampToValueAtTime(0.0001, at + outLen);
+		rumble.connect(low).connect(burble).connect(eg);
+		rumble.start(at, Math.random() * 2, outLen + 0.1);
+
+		// A few soft bubble pops on top, low and muffled.
+		const popFilter = ctx.createBiquadFilter();
+		popFilter.type = 'lowpass';
+		popFilter.frequency.value = 900;
+		popFilter.connect(this.#master);
+		const pops = 5 + Math.floor(Math.random() * 4);
+		for (let i = 0; i < pops; i++) {
+			const pt = at + 0.1 + Math.random() * outLen * 0.9;
+			const f = 140 + Math.random() * 220;
+			const o = ctx.createOscillator();
+			o.frequency.setValueAtTime(f, pt);
+			o.frequency.exponentialRampToValueAtTime(f * 1.6, pt + 0.04);
+			const g = this.#gain(0, popFilter);
+			g.gain.setValueAtTime(0.0001, pt);
+			g.gain.exponentialRampToValueAtTime(0.035, pt + 0.008);
+			g.gain.exponentialRampToValueAtTime(0.0001, pt + 0.07);
 			o.connect(g);
-			o.start(at);
-			o.stop(at + 0.08);
+			o.start(pt);
+			o.stop(pt + 0.09);
 		}
+	}
+
+	/**
+	 * Amplitude flutter: a gain node whose level wobbles at `rate` Hz by `depth` (0–1).
+	 * `irregular` adds a second, detuned wobble so it bubbles rather than buzzes.
+	 */
+	#flutter(at: number, rate: number, depth: number, seconds: number, irregular = false) {
+		const node = this.#gain(1 - depth / 2);
+		const lfos = irregular ? [rate, rate * 1.53] : [rate];
+		for (const r of lfos) {
+			const o = this.#ctx.createOscillator();
+			o.frequency.value = r;
+			o.connect(this.#gain(depth / 2 / lfos.length)).connect(node.gain);
+			o.start(at);
+			o.stop(at + seconds);
+		}
+		return node;
 	}
 
 	#beep(freq: number, duration: number, delay = 0, type: OscillatorType = 'square', level = 0.05) {
