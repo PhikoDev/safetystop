@@ -19,10 +19,13 @@ export interface DiveLog {
 		airBar: number;
 		endReason: EndReason | null;
 	};
+	/** The daily challenge (YYYY-MM-DD) this dive is entered in, if any. */
+	challenge?: string;
 }
 
 export interface DiveRecord {
 	seed: number;
+	challenge?: string | null;
 	samplesCm: readonly number[];
 	photos: readonly PhotoEvent[];
 	dive: DiveState;
@@ -41,7 +44,8 @@ export function buildDiveLog(record: DiveRecord, handle: string): DiveLog {
 			ascentViolations: record.dive.ascentViolations,
 			airBar: record.dive.airBar,
 			endReason: record.dive.endReason
-		}
+		},
+		...(record.challenge ? { challenge: record.challenge } : {})
 	};
 }
 
@@ -65,5 +69,6 @@ export const REJECTION_MESSAGES: Record<string, string> = {
 	ascentViolationsMismatch: "The fast ascents in the profile don't match the score.",
 	airMismatch: "The air used doesn't match the depth profile.",
 	endReasonMismatch: "The way the dive ended doesn't match the profile.",
-	scoreMismatch: "The score doesn't match the photos and the profile."
+	scoreMismatch: "The score doesn't match the photos and the profile.",
+	invalidChallenge: "That daily challenge has closed. Today's reef is a new one."
 };

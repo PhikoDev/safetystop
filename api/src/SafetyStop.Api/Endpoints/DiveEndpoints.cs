@@ -32,6 +32,11 @@ public static class DiveEndpoints
         CancellationToken ct)
     {
         var result = DiveLogValidator.Validate(log);
+        // The challenge check needs the clock, so it lives here rather than in the pure validator.
+        if (log.Challenge is { } day && !DailyChallenge.Accepts(day, log.Seed, clock.GetUtcNow()))
+        {
+            result = result with { Errors = [.. result.Errors, new ValidationError(ValidationCode.InvalidChallenge)] };
+        }
         if (!result.IsValid)
         {
             // RFC 9457 problem details, with the machine-readable codes as an extension.
@@ -53,6 +58,7 @@ public static class DiveEndpoints
             Seed = log.Seed,
             Handle = log.Handle,
             RulesVersion = log.RulesVersion,
+            ChallengeDate = log.Challenge,
             Score = score.Total,
             ScoreDetails = new ScoreDetails(score.PhotoTotal, score.AscentPenalty, score.StopAdjustment, score.OutOfAirPenalty),
             DurationMs = final.TMs,

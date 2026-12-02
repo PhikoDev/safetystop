@@ -50,6 +50,7 @@ public sealed class SafetyStopDbContext(DbContextOptions<SafetyStopDbContext> op
             // Leaderboards: best per handle, per reef and overall, sorted by score.
             e.HasIndex(d => new { d.Seed, d.Score, d.CreatedAt }).IsDescending(false, true, false);
             e.HasIndex(d => new { d.Score, d.CreatedAt }).IsDescending(true, false);
+            e.HasIndex(d => new { d.ChallengeDate, d.Score, d.CreatedAt }).IsDescending(false, true, false);
         });
 
         model.Entity<DivePhoto>(e =>

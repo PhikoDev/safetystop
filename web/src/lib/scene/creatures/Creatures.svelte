@@ -7,10 +7,12 @@
 	import { Turtle } from '#lib/creatures/turtle.ts';
 	import { Octopus } from '#lib/creatures/octopus.ts';
 	import { Ray } from '#lib/creatures/ray.ts';
+	import { Resident } from '#lib/creatures/resident.ts';
 	import FishSchool from './FishSchool.svelte';
 	import TurtleModel from './TurtleModel.svelte';
 	import OctopusModel from './OctopusModel.svelte';
 	import RayModel from './RayModel.svelte';
+	import ResidentModel from './ResidentModel.svelte';
 
 	interface Props {
 		session: DiveSession;
@@ -49,5 +51,7 @@
 		<OctopusModel octopus={creature} />
 	{:else if creature instanceof Ray}
 		<RayModel ray={creature} />
+	{:else if creature instanceof Resident}
+		<ResidentModel resident={creature} />
 	{/if}
 {/each}

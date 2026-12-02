@@ -19,7 +19,7 @@ interface Pass {
  * the diver when the pass begins, so the player actually gets to see them. A fast
  * approach makes them bank away (fleeing photos don't count).
  *
- * Manta: appears during the seed's spawn windows (game time).
+ * Manta and shark: appear during the seed's spawn windows (game time).
  * Eagle ray: one pass once the safety-stop timer reaches the bonus threshold.
  */
 export class Ray implements Creature {
@@ -38,7 +38,7 @@ export class Ray implements Creature {
 	constructor(
 		readonly id: string,
 		readonly speciesId: string,
-		readonly kind: Extract<CreatureKind, 'manta' | 'eagleRay'>,
+		readonly kind: Extract<CreatureKind, 'manta' | 'eagleRay' | 'shark'>,
 		readonly windows: readonly [number, number][],
 		readonly rand: () => number
 	) {}
@@ -82,12 +82,14 @@ export class Ray implements Creature {
 	}
 
 	#maybeStartPass(ctx: WorldContext) {
-		if (this.kind === 'manta') {
+		if (this.kind === 'manta' || this.kind === 'shark') {
 			const i = this.windows.findIndex(([s, e]) => ctx.gameMs >= s && ctx.gameMs < e);
 			if (i < 0 || this.#done.has(i)) return;
 			this.#done.add(i);
 			const [start, end] = this.windows[i];
-			this.#plan(ctx, start, end - start, 32, 8, 0);
+			// The shark patrols a little closer and lower than the manta.
+			if (this.kind === 'shark') this.#plan(ctx, start, end - start, 24, 6, -1.5);
+			else this.#plan(ctx, start, end - start, 32, 8, 0);
 		} else {
 			if (this.#done.size > 0 || !ctx.stopActive) return;
 			if (ctx.stopElapsedMs < RULES.spawns.bonusAfterStopElapsedMs) return;

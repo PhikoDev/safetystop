@@ -42,6 +42,7 @@ export interface LeaderboardEntry {
 
 export interface Leaderboard {
 	seed: number | null;
+	challenge: string | null;
 	entries: LeaderboardEntry[];
 }
 
@@ -71,13 +72,15 @@ export async function submitDive(
 	}
 }
 
+/** A reef's board, a daily challenge's board (`challenge` wins), or the global one. */
 export async function fetchLeaderboard(
-	seed: number | null,
+	scope: { seed?: number; challenge?: string | null },
 	limit = 10,
 	fetchFn: typeof fetch = fetch
 ): Promise<Leaderboard | null> {
 	const query = new URLSearchParams({ limit: String(limit) });
-	if (seed !== null) query.set('seed', String(seed));
+	if (scope.challenge) query.set('challenge', scope.challenge);
+	else if (scope.seed !== undefined) query.set('seed', String(scope.seed));
 	try {
 		const res = await fetchFn(`${API_URL}/leaderboard?${query}`);
 		return res.ok ? ((await res.json()) as Leaderboard) : null;

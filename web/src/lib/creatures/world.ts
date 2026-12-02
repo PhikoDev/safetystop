@@ -2,11 +2,12 @@ import { Vector3 } from 'three';
 import { mulberry32 } from '#lib/sim/prng.ts';
 import { spawnTable } from '#lib/sim/spawns.ts';
 import { floorY, generateRocks } from '#lib/sim/terrain.ts';
-import { rockCamouflage } from '#lib/reef/layout.ts';
+import { reefLayout, rockCamouflage } from '#lib/reef/layout.ts';
 import { School } from './school';
 import { Turtle } from './turtle';
 import { Octopus } from './octopus';
 import { Ray } from './ray';
+import { Resident, type ResidentKind } from './resident';
 import type { Creature, WorldContext } from './types';
 
 /** Client-only placement stream; *where* creatures live is not part of the server contract. */
@@ -40,11 +41,21 @@ export function createCreatures(seed: number): Creature[] {
 			const position = new Vector3(x, floorY(seed, x, z) + 0.1, z);
 			return new Octopus(id, speciesId, position, facing, rockCamouflage(rock.colorIndex));
 		}
-		if (entry.windows) return new Ray(id, speciesId, 'manta', entry.windows, rand);
-		return new Ray(id, speciesId, 'eagleRay', [], rand);
+		if (id.startsWith('manta-')) return new Ray(id, speciesId, 'manta', entry.windows ?? [], rand);
+		if (id.startsWith('shark-')) return new Ray(id, speciesId, 'shark', entry.windows ?? [], rand);
+		if (id.startsWith('eagle-ray-')) return new Ray(id, speciesId, 'eagleRay', [], rand);
+		// Everything else is a reef regular: `{kind}-{i}` lives at the layout's i-th home.
+		const [kind, index] = splitId(id);
+		const homes = reefLayout(seed).residents[kind];
+		return new Resident(id, speciesId, kind, homes[index % homes.length], rand() * 100);
 	});
 }
 
 export function updateCreatures(creatures: readonly Creature[], dt: number, ctx: WorldContext) {
 	for (const c of creatures) c.update(dt, ctx);
+}
+
+function splitId(id: string): [ResidentKind, number] {
+	const dash = id.lastIndexOf('-');
+	return [id.slice(0, dash) as ResidentKind, Number(id.slice(dash + 1))];
 }

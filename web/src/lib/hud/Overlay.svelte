@@ -8,9 +8,11 @@
 
 	interface Props {
 		session: DiveSession;
+		/** Touch device: explain the on-screen controls instead of keys. */
+		touch?: boolean;
 	}
 
-	let { session }: Props = $props();
+	let { session, touch = false }: Props = $props();
 
 	const dive = $derived(session.dive);
 	const stopResult = $derived(
@@ -45,26 +47,42 @@
 	<div class="screen passthrough">
 		<h1>Safety Stop</h1>
 		{#if session.assetsReady}
-			<p class="cta">Click to dive</p>
+			<p class="cta">{touch ? 'Tap' : 'Click'} to dive</p>
 		{:else}
 			<p class="cta loading">Loading the reef…</p>
 		{/if}
-		<dl class="controls">
-			<dt>Mouse</dt>
-			<dd>look</dd>
-			<dt>W A S D</dt>
-			<dd>swim (you swim where you look)</dd>
-			<dt>Click / F</dt>
-			<dd>take a photo</dd>
-			<dt>Shift</dt>
-			<dd>kick harder (scares wildlife)</dd>
-			<dt>Alt</dt>
-			<dd>careful, slow approach</dd>
-			<dt>Space / C</dt>
-			<dd>gentle up / down</dd>
-			<dt>Esc</dt>
-			<dd>pause</dd>
-		</dl>
+		{#if touch}
+			<dl class="controls">
+				<dt>Left thumb</dt>
+				<dd>swim (you swim where you look)</dd>
+				<dt>Drag right</dt>
+				<dd>look around</dd>
+				<dt>◉</dt>
+				<dd>take a photo</dd>
+				<dt>▲ ▼</dt>
+				<dd>gentle up / down</dd>
+				<dt>slow</dt>
+				<dd>careful approach for shy animals</dd>
+			</dl>
+			<p class="hint">Best in landscape.</p>
+		{:else}
+			<dl class="controls">
+				<dt>Mouse</dt>
+				<dd>look</dd>
+				<dt>W A S D</dt>
+				<dd>swim (you swim where you look)</dd>
+				<dt>Click / F</dt>
+				<dd>take a photo</dd>
+				<dt>Shift</dt>
+				<dd>kick harder (scares wildlife)</dd>
+				<dt>Alt</dt>
+				<dd>careful, slow approach</dd>
+				<dt>Space / C</dt>
+				<dd>gentle up / down</dd>
+				<dt>Esc</dt>
+				<dd>pause</dd>
+			</dl>
+		{/if}
 		<p class="hint">
 			Photograph rare creatures up close and centred. Watch your air, ascend slower than 9 m/min,
 			and don't skip the stop.
@@ -73,7 +91,7 @@
 {:else if session.status === 'paused'}
 	<div class="screen passthrough">
 		<h2>Paused</h2>
-		<p class="cta">Click to resume</p>
+		<p class="cta">{touch ? 'Tap' : 'Click'} to resume</p>
 	</div>
 {:else if session.status === 'ended'}
 	<div class="screen">
@@ -124,7 +142,13 @@
 		<Logbook {session} />
 		<div class="actions">
 			<a href={resolve('/play')} data-sveltekit-reload>New reef</a>
-			<a href="{resolve('/play')}?seed={session.seed}" data-sveltekit-reload class="secondary">
+			<a
+				href="{resolve('/play')}?{session.challenge
+					? `challenge=${session.challenge}`
+					: `seed=${session.seed}`}"
+				data-sveltekit-reload
+				class="secondary"
+			>
 				Same reef again
 			</a>
 		</div>

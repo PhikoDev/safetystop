@@ -1,0 +1,38 @@
+# Fly.io app for the API (https://fly.io/docs/reference/configuration/).
+# Deploy from the repo root: `fly deploy` (the image embeds spec/, so the build context
+# is the whole repo). See DEPLOY.md for the one-time setup.
+app = "safetystop-api"
+primary_region = "fra"
+
+[build]
+  dockerfile = "api/Dockerfile"
+
+[deploy]
+  # Runs once per release, before new machines start: applies EF migrations to Neon.
+  # (Works whether Fly appends this to the image ENTRYPOINT or replaces it: either way
+  # the API sees --migrate in its arguments.)
+  release_command = "dotnet SafetyStop.Api.dll --migrate"
+
+[env]
+  ASPNETCORE_ENVIRONMENT = "Production"
+  RateLimits__ClientIpHeader = "Fly-Client-IP"
+
+[http_service]
+  internal_port = 8080
+  force_https = true
+  # Scale to zero when idle: the cheapest setup. The first request after a pause takes
+  # a second or two while a machine starts.
+  auto_stop_machines = "stop"
+  auto_start_machines = true
+  min_machines_running = 0
+
+  [[http_service.checks]]
+    grace_period = "10s"
+    interval = "30s"
+    method = "GET"
+    path = "/health"
+    timeout = "5s"
+
+[[vm]]
+  size = "shared-cpu-1x"
+  memory = "512mb"

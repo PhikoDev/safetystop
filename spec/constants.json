@@ -1,6 +1,6 @@
 {
   "$comment": "Single source of truth for tunable rules. Read by web/src/lib/sim and SafetyStop.Domain. See RULES.md.",
-  "version": 4,
+  "version": 5,
   "time": {
     "gameSecondsPerRealSecond": 6,
     "sampleIntervalGameMs": 3000
@@ -64,7 +64,65 @@
     "mantaPassIntervalMs": 360000,
     "mantaMaxPasses": 2,
     "bonusAfterStopElapsedMs": 60000,
-    "eagleRayPassMs": 120000
+    "eagleRayPassMs": 120000,
+    "residents": [
+      {
+        "prefix": "butterflyfish",
+        "speciesId": "threadfin-butterflyfish",
+        "count": 4
+      },
+      {
+        "prefix": "grouper",
+        "speciesId": "brown-marbled-grouper",
+        "count": 3
+      },
+      {
+        "prefix": "barracuda",
+        "speciesId": "great-barracuda",
+        "count": 2
+      },
+      {
+        "prefix": "moray",
+        "speciesId": "giant-moray",
+        "count": 2
+      },
+      {
+        "prefix": "crab",
+        "speciesId": "spotted-reef-crab",
+        "count": 3
+      },
+      {
+        "prefix": "clam",
+        "speciesId": "giant-clam",
+        "count": 3
+      },
+      {
+        "prefix": "anemone",
+        "speciesId": "magnificent-sea-anemone",
+        "count": 3
+      },
+      {
+        "prefix": "seastar",
+        "speciesId": "red-knobbed-sea-star",
+        "count": 4
+      },
+      {
+        "prefix": "urchin",
+        "speciesId": "long-spined-sea-urchin",
+        "count": 4
+      },
+      {
+        "prefix": "jellyfish",
+        "speciesId": "moon-jellyfish",
+        "count": 3
+      }
+    ],
+    "sharkFirstPassMinMs": 60000,
+    "sharkFirstPassSlots": 8,
+    "sharkSlotMs": 60000,
+    "sharkPassDurationMs": 150000,
+    "sharkPassIntervalMs": 420000,
+    "sharkMaxPasses": 2
   },
   "validation": {
     "startDepthCm": 300,
@@ -74,5 +132,8 @@
     "maxSubjectDistanceCm": 1000,
     "presenceToleranceMs": 600,
     "airToleranceBar": 1e-06
+  },
+  "daily": {
+    "seedXor": 2654435761
   }
 }

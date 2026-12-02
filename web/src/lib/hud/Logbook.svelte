@@ -35,6 +35,7 @@
 		const log = buildDiveLog(
 			{
 				seed: session.seed,
+				challenge: session.challenge,
 				samplesCm: session.samplesCm,
 				photos: session.photos,
 				dive: session.dive,
@@ -46,7 +47,7 @@
 		if (result.kind === 'accepted') {
 			accepted = result.dive;
 			status = 'accepted';
-			board = await fetchLeaderboard(session.seed);
+			board = await fetchLeaderboard({ seed: session.seed, challenge: session.challenge });
 		} else if (result.kind === 'rejected') {
 			errors = result.errors;
 			status = 'rejected';
@@ -64,7 +65,9 @@
 	{#if status === 'accepted' && accepted}
 		<p class="verdict good">
 			✓ Verified: <b>#{accepted.rank}</b> of {accepted.divers}
-			{accepted.divers === 1 ? 'diver' : 'divers'} on this reef
+			{accepted.divers === 1 ? 'diver' : 'divers'} on {session.challenge
+				? "today's reef"
+				: 'this reef'}
 		</p>
 		{#if board?.entries.length}
 			<ol class="board">

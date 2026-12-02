@@ -1,7 +1,19 @@
 import catalog from '../../../../spec/species.json';
 
 export type Rarity = 'common' | 'uncommon' | 'rare' | 'legendary';
-export type Behaviour = 'school' | 'turtle' | 'octopus' | 'manta' | 'safetyStopBonus';
+export type Behaviour =
+	| 'school'
+	| 'turtle'
+	| 'octopus'
+	| 'manta'
+	| 'safetyStopBonus'
+	| 'pair'
+	| 'hover'
+	| 'moray'
+	| 'crab'
+	| 'sessile'
+	| 'drift'
+	| 'patrol';
 
 export interface Species {
 	id: string;

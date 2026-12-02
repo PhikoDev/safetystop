@@ -9,7 +9,7 @@ import { mulberry32 } from './prng';
 export interface SpawnEntry {
 	id: string;
 	speciesId: string;
-	/** Game-ms [start, end) windows; manta only. */
+	/** Game-ms [start, end) windows: manta and shark. */
 	windows?: [number, number][];
 	/** Appears only during the safety stop; eagle ray only. */
 	safetyStopOnly?: boolean;
@@ -40,5 +40,17 @@ export function spawnTable(seed: number): SpawnEntry[] {
 	}
 	table.push({ id: 'manta-0', speciesId: 'reef-manta-ray', windows });
 	table.push({ id: 'eagle-ray-0', speciesId: 'spotted-eagle-ray', safetyStopOnly: true });
+	for (const r of sp.residents) {
+		for (let i = 0; i < r.count; i++)
+			table.push({ id: `${r.prefix}-${i}`, speciesId: r.speciesId });
+	}
+	const sharkFirst = sp.sharkFirstPassMinMs + pick(sp.sharkFirstPassSlots) * sp.sharkSlotMs;
+	const sharkPasses = 1 + pick(sp.sharkMaxPasses);
+	const sharkWindows: [number, number][] = [];
+	for (let k = 0; k < sharkPasses; k++) {
+		const start = sharkFirst + k * sp.sharkPassIntervalMs;
+		sharkWindows.push([start, start + sp.sharkPassDurationMs]);
+	}
+	table.push({ id: 'shark-0', speciesId: 'whitetip-reef-shark', windows: sharkWindows });
 	return table;
 }

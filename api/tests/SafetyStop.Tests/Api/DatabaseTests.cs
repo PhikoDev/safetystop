@@ -130,4 +130,37 @@ public class DatabaseTests(PostgresFixture db) : IClassFixture<PostgresFixture>
 
         Assert.Single((await Board("?limit=1")).Entries);
     }
+
+    [Fact]
+    public async Task Daily_challenge_dives_get_their_own_board()
+    {
+        var today = DateOnly.FromDateTime(ApiFactory.Now.UtcDateTime);
+        var seed = DailyChallenge.SeedFor(today);
+        await Submit(Logs.OnReef(seed, "CalmSquid10", 300) with { Challenge = today });
+        await Submit(Logs.OnReef(seed, "CalmTang11", 300, 300) with { Challenge = today });
+        await Submit(Logs.OnReef(seed, "CalmMoray12", 300, 200)); // same reef, not entered
+
+        var board = await Board($"?challenge={today:yyyy-MM-dd}");
+
+        Assert.Equal(today, board.Challenge);
+        Assert.Equal(["CalmTang11", "CalmSquid10"], board.Entries.Select(e => e.Handle));
+
+        var info = await Client.GetFromJsonAsync<ChallengeInfo>("/challenge/today", SpecJson.Options, Ct);
+        Assert.Equal(new ChallengeInfo(today, seed), info);
+    }
+
+    [Theory]
+    [InlineData(0, 1)]  // right day, wrong reef
+    [InlineData(-2, 0)] // a challenge two days old
+    [InlineData(1, 0)]  // tomorrow's challenge
+    public async Task A_challenge_entry_must_match_the_days_reef_and_be_recent(int dayOffset, uint seedOffset)
+    {
+        var day = DateOnly.FromDateTime(ApiFactory.Now.UtcDateTime).AddDays(dayOffset);
+        var log = Logs.OnReef(DailyChallenge.SeedFor(day) + seedOffset, "LuckyCrab13", 300) with { Challenge = day };
+
+        var response = await Client.PostAsJsonAsync("/dives", log, SpecJson.Options, Ct);
+
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, response.StatusCode);
+        Assert.Contains("invalidChallenge", await response.Content.ReadAsStringAsync(Ct));
+    }
 }

@@ -32,6 +32,9 @@ public sealed record PhotoRules(
 
 public sealed record ScoreRules(int AscentViolationPenalty, int StopCompletedBonus, int StopSkippedPenalty, int OutOfAirDivisor);
 
+/// <summary>A reef regular: <c>{Prefix}-0</c> … <c>{Prefix}-{Count-1}</c>, always present.</summary>
+public sealed record ResidentRule(string Prefix, string SpeciesId, int Count);
+
 public sealed record SpawnRules(
     uint SeedXor,
     int Schools,
@@ -45,7 +48,16 @@ public sealed record SpawnRules(
     int MantaPassIntervalMs,
     int MantaMaxPasses,
     int BonusAfterStopElapsedMs,
-    int EagleRayPassMs);
+    int EagleRayPassMs,
+    IReadOnlyList<ResidentRule> Residents,
+    int SharkFirstPassMinMs,
+    int SharkFirstPassSlots,
+    int SharkSlotMs,
+    int SharkPassDurationMs,
+    int SharkPassIntervalMs,
+    int SharkMaxPasses);
+
+public sealed record DailyRules(uint SeedXor);
 
 public sealed record ValidationRules(
     int StartDepthCm,
@@ -67,7 +79,8 @@ public sealed record Rules(
     PhotoRules Photo,
     ScoreRules Score,
     SpawnRules Spawns,
-    ValidationRules Validation)
+    ValidationRules Validation,
+    DailyRules Daily)
 {
     /// <summary>
     /// The rules this build was compiled with. A static property initializer runs once,

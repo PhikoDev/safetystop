@@ -44,6 +44,19 @@ public static class SpawnTable
         table.Add(new SpawnEntry("manta-0", "reef-manta-ray", Windows: windows));
 
         table.Add(new SpawnEntry("eagle-ray-0", "spotted-eagle-ray", SafetyStopOnly: true));
+
+        foreach (var r in sp.Residents)
+            for (var i = 0; i < r.Count; i++)
+                table.Add(new SpawnEntry($"{r.Prefix}-{i}", r.SpeciesId));
+
+        // New PRNG draws only ever come after the existing ones (append-only table).
+        int sharkFirst = sp.SharkFirstPassMinMs + Pick(sp.SharkFirstPassSlots) * sp.SharkSlotMs;
+        int sharkPasses = 1 + Pick(sp.SharkMaxPasses);
+        var sharkWindows = Enumerable.Range(0, sharkPasses)
+            .Select(k => sharkFirst + k * sp.SharkPassIntervalMs)
+            .Select(start => new SpawnWindow(start, start + sp.SharkPassDurationMs))
+            .ToList();
+        table.Add(new SpawnEntry("shark-0", "whitetip-reef-shark", Windows: sharkWindows));
         return table;
     }
 }

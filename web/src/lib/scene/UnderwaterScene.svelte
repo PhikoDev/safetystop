@@ -9,7 +9,7 @@
 	import Photographer from './Photographer.svelte';
 	import Creatures from './creatures/Creatures.svelte';
 	import ReefDecor from './ReefDecor.svelte';
-	import AmbientLife from './AmbientLife.svelte';
+	import AdaptiveQuality from './AdaptiveQuality.svelte';
 	import { createCreatures } from '#lib/creatures/world.ts';
 	import { ANIMALS, loadGltf } from './models.ts';
 	import { water } from './water.ts';
@@ -46,6 +46,7 @@
 </script>
 
 <Diver {session} />
+<AdaptiveQuality />
 <Photographer {session} {creatures} />
 <Creatures {session} {creatures} />
 
@@ -61,6 +62,5 @@
 
 <Seafloor seed={session.seed} />
 <ReefDecor seed={session.seed} onready={() => (reefBuilt = true)} />
-<AmbientLife seed={session.seed} diver={session.diver.position} />
 <LightRays />
 <MarineSnow center={$camera.position} />

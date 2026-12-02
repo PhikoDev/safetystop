@@ -67,14 +67,25 @@ export class DiveSession {
 		pitch: -0.25
 	};
 
+	/**
+	 * On-screen touch controls, polled by the diver controller like the keyboard.
+	 * move: joystick (−1..1, y = forward); trim: −1 sink … +1 rise; careful: slow approach.
+	 */
+	readonly touch = { moveX: 0, moveY: 0, trim: 0, careful: false };
+	/** Shutter presses from outside the canvas (touch button); the camera consumes them. */
+	shutterRequests = 0;
+
 	readonly seed: number;
+	/** The daily challenge date (YYYY-MM-DD) when this dive is one, else null. */
+	readonly challenge: string | null;
 	/** Every depth sample in cm, starting at t = 0. The dive log's backbone. */
 	readonly samplesCm: number[];
 	#accumulatorMs = 0;
 	#lastShutterMs = -Infinity;
 
-	constructor(seed: number) {
+	constructor(seed: number, challenge: string | null = null) {
 		this.seed = seed;
+		this.challenge = challenge;
 		this.samplesCm = [this.dive.depthCm];
 	}
 

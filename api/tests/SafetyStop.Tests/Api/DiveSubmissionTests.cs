@@ -84,6 +84,26 @@ public class DiveSubmissionTests : IClassFixture<ApiFactory>
     }
 
     [Fact]
+    public async Task Behind_a_proxy_each_client_gets_its_own_limit()
+    {
+        // On Fly.io every request arrives from the proxy; the real client is in Fly-Client-IP.
+        await using var factory = new ApiFactory { SubmissionsPerMinute = 1, ClientIpHeader = "Fly-Client-IP" };
+        var client = factory.CreateClient();
+        var bad = Logs.Realistic with { RulesVersion = 1 };
+
+        async Task<HttpStatusCode> Submit(string ip)
+        {
+            var request = new HttpRequestMessage(HttpMethod.Post, "/dives") { Content = JsonContent.Create(bad, options: SpecJson.Options) };
+            request.Headers.Add("Fly-Client-IP", ip);
+            return (await client.SendAsync(request, Ct)).StatusCode;
+        }
+
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, await Submit("203.0.113.1"));
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, await Submit("203.0.113.2"));
+        Assert.Equal(HttpStatusCode.TooManyRequests, await Submit("203.0.113.1"));
+    }
+
+    [Fact]
     public async Task The_OpenAPI_document_describes_the_endpoints()
     {
         using var doc = JsonDocument.Parse(await _client.GetStringAsync("/openapi/v1.json", Ct));

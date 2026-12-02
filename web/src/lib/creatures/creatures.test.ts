@@ -7,6 +7,8 @@ import { School } from './school';
 import { Ray } from './ray';
 import { createCreatures } from './world';
 import { evaluateShot } from './photo';
+import { Resident } from './resident';
+import { spawnTable } from '#lib/sim/spawns.ts';
 import type { WorldContext } from './types';
 
 function ctx(over: Partial<WorldContext> = {}): WorldContext {
@@ -155,17 +157,47 @@ describe('evaluateShot', () => {
 describe('createCreatures', () => {
 	it('builds one creature per spawn-table entry, deterministically', () => {
 		const a = createCreatures(20261201);
-		expect(a.map((c) => c.id)).toEqual([
-			'school-0',
-			'school-1',
-			'school-2',
-			'turtle-0',
-			'octopus-0',
-			'octopus-1',
-			'manta-0',
-			'eagle-ray-0'
-		]);
+		expect(a.map((c) => c.id)).toEqual(spawnTable(20261201).map((e) => e.id));
+		expect(a.find((c) => c.id === 'shark-0')?.kind).toBe('shark');
+		expect(a.find((c) => c.id === 'moray-1')?.kind).toBe('resident');
 		const b = createCreatures(20261201);
 		expect(a[3].subjects()[0]).toEqual(b[3].subjects()[0]);
+	});
+});
+
+describe('Resident', () => {
+	const spot = { x: 0, y: -10, z: 0, rotY: 0 };
+
+	it('a grouper flees when charged, then calms down and drifts home', () => {
+		const g = new Resident('grouper-0', 'brown-marbled-grouper', 'grouper', spot, 0);
+		const charge = ctx({
+			diverPosition: new Vector3(0, -10, 3),
+			diverVelocity: new Vector3(0, 0, -2.5)
+		});
+		g.update(1 / 60, charge);
+		expect(g.state).toBe('fleeing');
+		for (let i = 0; i < 60 * 8; i++)
+			g.update(1 / 60, ctx({ diverPosition: new Vector3(0, -10, 30) }));
+		expect(g.state).toBe('calm');
+	});
+
+	it('a moray retreats when rushed instead of swimming off', () => {
+		const m = new Resident('moray-0', 'giant-moray', 'moray', spot, 0);
+		m.update(
+			1 / 60,
+			ctx({ diverPosition: new Vector3(0, -10, 2), diverVelocity: new Vector3(0, 0, -1.5) })
+		);
+		expect(m.state).toBe('hidden');
+		for (let i = 0; i < 30; i++) m.update(1 / 60, ctx({ diverPosition: new Vector3(0, -10, 2) }));
+		expect(m.hideAmount).toBeGreaterThan(0.5);
+	});
+
+	it('anemones and sea stars never react', () => {
+		const a = new Resident('anemone-0', 'magnificent-sea-anemone', 'anemone', spot, 0);
+		a.update(
+			1 / 60,
+			ctx({ diverPosition: new Vector3(0, -10, 0.5), diverVelocity: new Vector3(0, 0, -4) })
+		);
+		expect(a.state).toBe('calm');
 	});
 });

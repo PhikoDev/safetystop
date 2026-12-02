@@ -38,6 +38,10 @@ namespace SafetyStop.Api.Data.Migrations
                         .HasColumnType("integer")
                         .HasColumnName("ascent_violations");
 
+                    b.Property<DateOnly?>("ChallengeDate")
+                        .HasColumnType("date")
+                        .HasColumnName("challenge_date");
+
                     b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_at");
@@ -114,6 +118,10 @@ namespace SafetyStop.Api.Data.Migrations
                     b.HasIndex("Score", "CreatedAt")
                         .IsDescending(true, false)
                         .HasDatabaseName("ix_dives_score_created_at");
+
+                    b.HasIndex("ChallengeDate", "Score", "CreatedAt")
+                        .IsDescending(false, true, false)
+                        .HasDatabaseName("ix_dives_challenge_date_score_created_at");
 
                     b.HasIndex("Seed", "Score", "CreatedAt")
                         .IsDescending(false, true, false)
@@ -332,6 +340,138 @@ namespace SafetyStop.Api.Data.Migrations
                             Points = 60,
                             Rarity = "Rare",
                             ScientificName = "Aetobatus ocellatus"
+                        },
+                        new
+                        {
+                            Id = "threadfin-butterflyfish",
+                            Behaviour = "pair",
+                            DepthMaxM = 30,
+                            DepthMinM = 1,
+                            Fact = "Usually seen in pairs that stay together for years. The dark spot near the tail is thought to confuse predators about which end is the head.",
+                            Name = "Threadfin butterflyfish",
+                            Points = 10,
+                            Rarity = "Common",
+                            ScientificName = "Chaetodon auriga"
+                        },
+                        new
+                        {
+                            Id = "brown-marbled-grouper",
+                            Behaviour = "hover",
+                            DepthMaxM = 60,
+                            DepthMinM = 1,
+                            Fact = "An ambush hunter that hangs almost motionless beside coral heads. It starts life as a female and can change to male later.",
+                            Name = "Brown-marbled grouper",
+                            Points = 30,
+                            Rarity = "Uncommon",
+                            ScientificName = "Epinephelus fuscoguttatus"
+                        },
+                        new
+                        {
+                            Id = "great-barracuda",
+                            Behaviour = "hover",
+                            DepthMaxM = 100,
+                            DepthMinM = 1,
+                            Fact = "Curious rather than dangerous: it often shadows divers from a distance, holding still, then catches prey with short, explosive bursts of speed.",
+                            Name = "Great barracuda",
+                            Points = 30,
+                            Rarity = "Uncommon",
+                            ScientificName = "Sphyraena barracuda"
+                        },
+                        new
+                        {
+                            Id = "giant-moray",
+                            Behaviour = "moray",
+                            DepthMaxM = 50,
+                            DepthMinM = 1,
+                            Fact = "Its constant gaping isn't a threat: it opens and closes its mouth to pump water over its gills. A second set of jaws in its throat pulls prey in.",
+                            Name = "Giant moray",
+                            Points = 30,
+                            Rarity = "Uncommon",
+                            ScientificName = "Gymnothorax javanicus"
+                        },
+                        new
+                        {
+                            Id = "spotted-reef-crab",
+                            Behaviour = "crab",
+                            DepthMaxM = 30,
+                            DepthMinM = 1,
+                            Fact = "Hides in crevices by day and forages at night. Its heavy claws are strong enough to crack snail shells.",
+                            Name = "Spotted reef crab",
+                            Points = 10,
+                            Rarity = "Common",
+                            ScientificName = "Carpilius maculatus"
+                        },
+                        new
+                        {
+                            Id = "giant-clam",
+                            Behaviour = "sessile",
+                            DepthMaxM = 20,
+                            DepthMinM = 1,
+                            Fact = "The largest living bivalve. Algae living in its colourful mantle photosynthesise and share their sugars with the clam.",
+                            Name = "Giant clam",
+                            Points = 10,
+                            Rarity = "Common",
+                            ScientificName = "Tridacna gigas"
+                        },
+                        new
+                        {
+                            Id = "magnificent-sea-anemone",
+                            Behaviour = "sessile",
+                            DepthMaxM = 25,
+                            DepthMinM = 1,
+                            Fact = "A favourite host of clownfish, which a special coat of mucus protects from its stinging tentacles.",
+                            Name = "Magnificent sea anemone",
+                            Points = 10,
+                            Rarity = "Common",
+                            ScientificName = "Heteractis magnifica"
+                        },
+                        new
+                        {
+                            Id = "red-knobbed-sea-star",
+                            Behaviour = "sessile",
+                            DepthMaxM = 30,
+                            DepthMinM = 0,
+                            Fact = "Feeds by pushing its stomach out through its mouth and digesting its prey outside its body.",
+                            Name = "Red-knobbed sea star",
+                            Points = 10,
+                            Rarity = "Common",
+                            ScientificName = "Protoreaster linckii"
+                        },
+                        new
+                        {
+                            Id = "long-spined-sea-urchin",
+                            Behaviour = "sessile",
+                            DepthMaxM = 40,
+                            DepthMinM = 0,
+                            Fact = "Its hollow, needle-sharp spines are many times longer than its body. By grazing algae it keeps young corals from being smothered.",
+                            Name = "Long-spined sea urchin",
+                            Points = 10,
+                            Rarity = "Common",
+                            ScientificName = "Diadema setosum"
+                        },
+                        new
+                        {
+                            Id = "moon-jellyfish",
+                            Behaviour = "drift",
+                            DepthMaxM = 50,
+                            DepthMinM = 0,
+                            Fact = "The four rings visible through its bell are its reproductive organs. It has no brain, heart or bones.",
+                            Name = "Moon jellyfish",
+                            Points = 30,
+                            Rarity = "Uncommon",
+                            ScientificName = "Aurelia aurita"
+                        },
+                        new
+                        {
+                            Id = "whitetip-reef-shark",
+                            Behaviour = "patrol",
+                            DepthMaxM = 100,
+                            DepthMinM = 1,
+                            Fact = "Unlike most sharks it can rest motionless on the bottom, pumping water over its gills instead of swimming to breathe.",
+                            Name = "Whitetip reef shark",
+                            Points = 60,
+                            Rarity = "Rare",
+                            ScientificName = "Triaenodon obesus"
                         });
                 });
 

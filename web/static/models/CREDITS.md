@@ -18,6 +18,10 @@ From the [Polyfork Coral Reef kit](https://polyfork.dev/kit/coral-reef-a7128a), 
 - `animals/anemone.glb`: Sea Anemone by Polyfork (https://polyfork.dev/asset/sea-anemone-9c2a94), CC BY 4.0. Modified: compressed.
 - `animals/school-deep.glb`: Reef Fish by Polyfork (https://polyfork.dev/asset/reef-fish-d35766), CC BY 4.0. Modified: compressed; simplified to ~360 triangles; rig, normals and animations removed.
 - `animals/school-long.glb`: Reef Grouper by Polyfork (https://polyfork.dev/asset/reef-grouper-964612), CC BY 4.0. Modified: compressed; simplified to ~600 triangles; rig, normals and animations removed.
+- `animals/shark.glb`: Reef Shark by Polyfork (https://polyfork.dev/asset/reef-shark-e486ff), CC BY 4.0. Modified: compressed.
+- `animals/jellyfish.glb`: Moon Jellyfish by Polyfork (https://polyfork.dev/asset/moon-jellyfish-0fa43c), CC BY 4.0. Modified: compressed.
+- `animals/urchin.glb`: Sea Urchin by Polyfork (https://polyfork.dev/asset/sea-urchin-b599d4), CC BY 4.0. Modified: compressed.
+- `animals/seastar.glb`: Starfish by Polyfork (https://polyfork.dev/asset/starfish-772749), CC BY 4.0. Modified: compressed; simplified to ~60 % of the triangles; rig and normals removed.
 - `reef/barrel-sponge.glb`: Barrel Sponge by Polyfork (https://polyfork.dev/asset/barrel-sponge-ab460c), CC BY 4.0. Modified: compressed; simplified to about half the triangles; rig, normals and animations removed (the game sways plants in a shader).
 - `reef/brain-coral-head.glb`: Brain Coral Head by Polyfork (https://polyfork.dev/asset/brain-coral-head-7db21a), CC BY 4.0. Modified: compressed; simplified to about half the triangles; rig, normals and animations removed (the game sways plants in a shader).
 - `reef/broad-algae-frond.glb`: Broad Algae Frond by Polyfork (https://polyfork.dev/asset/broad-algae-frond-88a644), CC BY 4.0. Modified: compressed; simplified to about half the triangles; rig, normals and animations removed (the game sways plants in a shader).
@@ -32,8 +36,6 @@ From the [Polyfork Coral Reef kit](https://polyfork.dev/kit/coral-reef-a7128a), 
 - `reef/tube-sponge.glb`: Tube Sponge by Polyfork (https://polyfork.dev/asset/tube-sponge-df576b), CC BY 4.0. Modified: compressed; simplified to about half the triangles; rig, normals and animations removed (the game sways plants in a shader).
 - `reef/reef-swim-through-arch.glb`: Reef Swim-Through Arch by Polyfork (https://polyfork.dev/asset/reef-swim-through-arch-648930), CC BY 4.0. Modified: compressed; rig and animations removed (the game sways plants in a shader).
 - `reef/rubble-scatter-decal.glb`: Rubble Scatter Decal by Polyfork (https://polyfork.dev/asset/rubble-scatter-decal-61332b), CC BY 4.0. Modified: compressed; simplified to about half the triangles; rig, normals and animations removed (the game sways plants in a shader).
-- `reef/starfish.glb`: Starfish by Polyfork (https://polyfork.dev/asset/starfish-772749), CC BY 4.0. Modified: compressed; simplified to about half the triangles; rig, normals and animations removed (the game sways plants in a shader).
-- `reef/sea-urchin.glb`: Sea Urchin by Polyfork (https://polyfork.dev/asset/sea-urchin-b599d4), CC BY 4.0. Modified: compressed; simplified to about half the triangles; rig, normals and animations removed (the game sways plants in a shader).
 
 ## Quaternius (CC0)
 

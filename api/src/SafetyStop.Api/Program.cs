@@ -32,11 +32,13 @@ builder.Services.AddProblemDetails();
 builder.Services.AddSingleton(TimeProvider.System);
 
 // Per-IP fixed window on dive submissions. Built into ASP.NET Core, no express-rate-limit needed.
+// Behind a proxy every request comes from the proxy, so the client IP is read from the
+// header the platform sets (Fly.io: Fly-Client-IP, which clients can't spoof through it).
 builder.Services.AddRateLimiter(options =>
 {
     options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
     options.AddPolicy(DiveEndpoints.SubmissionRateLimit, http => RateLimitPartition.GetFixedWindowLimiter(
-        partitionKey: http.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+        partitionKey: ClientIp(http),
         factory: _ => new FixedWindowRateLimiterOptions
         {
             PermitLimit = http.RequestServices.GetRequiredService<IConfiguration>()
@@ -101,3 +103,11 @@ app.MapDiveEndpoints();
 app.MapLeaderboardEndpoints();
 
 app.Run();
+
+static string ClientIp(HttpContext http)
+{
+    var header = http.RequestServices.GetRequiredService<IConfiguration>()["RateLimits:ClientIpHeader"];
+    if (header is { Length: > 0 } && http.Request.Headers.TryGetValue(header, out var ip) && ip.Count > 0)
+        return ip.ToString();
+    return http.Connection.RemoteIpAddress?.ToString() ?? "unknown";
+}

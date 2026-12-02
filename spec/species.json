@@ -88,6 +88,127 @@
       "depthMaxM": 60,
       "behaviour": "safetyStopBonus",
       "fact": "Digs clams and snails out of the sand with its duck-bill snout and crushes their shells with plate-like teeth."
+    },
+    {
+      "id": "threadfin-butterflyfish",
+      "name": "Threadfin butterflyfish",
+      "scientificName": "Chaetodon auriga",
+      "rarity": "common",
+      "points": 10,
+      "depthMinM": 1,
+      "depthMaxM": 30,
+      "behaviour": "pair",
+      "fact": "Usually seen in pairs that stay together for years. The dark spot near the tail is thought to confuse predators about which end is the head."
+    },
+    {
+      "id": "brown-marbled-grouper",
+      "name": "Brown-marbled grouper",
+      "scientificName": "Epinephelus fuscoguttatus",
+      "rarity": "uncommon",
+      "points": 30,
+      "depthMinM": 1,
+      "depthMaxM": 60,
+      "behaviour": "hover",
+      "fact": "An ambush hunter that hangs almost motionless beside coral heads. It starts life as a female and can change to male later."
+    },
+    {
+      "id": "great-barracuda",
+      "name": "Great barracuda",
+      "scientificName": "Sphyraena barracuda",
+      "rarity": "uncommon",
+      "points": 30,
+      "depthMinM": 1,
+      "depthMaxM": 100,
+      "behaviour": "hover",
+      "fact": "Curious rather than dangerous: it often shadows divers from a distance, holding still, then catches prey with short, explosive bursts of speed."
+    },
+    {
+      "id": "giant-moray",
+      "name": "Giant moray",
+      "scientificName": "Gymnothorax javanicus",
+      "rarity": "uncommon",
+      "points": 30,
+      "depthMinM": 1,
+      "depthMaxM": 50,
+      "behaviour": "moray",
+      "fact": "Its constant gaping isn't a threat: it opens and closes its mouth to pump water over its gills. A second set of jaws in its throat pulls prey in."
+    },
+    {
+      "id": "spotted-reef-crab",
+      "name": "Spotted reef crab",
+      "scientificName": "Carpilius maculatus",
+      "rarity": "common",
+      "points": 10,
+      "depthMinM": 1,
+      "depthMaxM": 30,
+      "behaviour": "crab",
+      "fact": "Hides in crevices by day and forages at night. Its heavy claws are strong enough to crack snail shells."
+    },
+    {
+      "id": "giant-clam",
+      "name": "Giant clam",
+      "scientificName": "Tridacna gigas",
+      "rarity": "common",
+      "points": 10,
+      "depthMinM": 1,
+      "depthMaxM": 20,
+      "behaviour": "sessile",
+      "fact": "The largest living bivalve. Algae living in its colourful mantle photosynthesise and share their sugars with the clam."
+    },
+    {
+      "id": "magnificent-sea-anemone",
+      "name": "Magnificent sea anemone",
+      "scientificName": "Heteractis magnifica",
+      "rarity": "common",
+      "points": 10,
+      "depthMinM": 1,
+      "depthMaxM": 25,
+      "behaviour": "sessile",
+      "fact": "A favourite host of clownfish, which a special coat of mucus protects from its stinging tentacles."
+    },
+    {
+      "id": "red-knobbed-sea-star",
+      "name": "Red-knobbed sea star",
+      "scientificName": "Protoreaster linckii",
+      "rarity": "common",
+      "points": 10,
+      "depthMinM": 0,
+      "depthMaxM": 30,
+      "behaviour": "sessile",
+      "fact": "Feeds by pushing its stomach out through its mouth and digesting its prey outside its body."
+    },
+    {
+      "id": "long-spined-sea-urchin",
+      "name": "Long-spined sea urchin",
+      "scientificName": "Diadema setosum",
+      "rarity": "common",
+      "points": 10,
+      "depthMinM": 0,
+      "depthMaxM": 40,
+      "behaviour": "sessile",
+      "fact": "Its hollow, needle-sharp spines are many times longer than its body. By grazing algae it keeps young corals from being smothered."
+    },
+    {
+      "id": "moon-jellyfish",
+      "name": "Moon jellyfish",
+      "scientificName": "Aurelia aurita",
+      "rarity": "uncommon",
+      "points": 30,
+      "depthMinM": 0,
+      "depthMaxM": 50,
+      "behaviour": "drift",
+      "fact": "The four rings visible through its bell are its reproductive organs. It has no brain, heart or bones."
+    },
+    {
+      "id": "whitetip-reef-shark",
+      "name": "Whitetip reef shark",
+      "scientificName": "Triaenodon obesus",
+      "rarity": "rare",
+      "points": 60,
+      "depthMinM": 1,
+      "depthMaxM": 100,
+      "behaviour": "patrol",
+      "fact": "Unlike most sharks it can rest motionless on the bottom, pumping water over its gills instead of swimming to breathe."
     }
   ]
 }

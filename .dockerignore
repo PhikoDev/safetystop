@@ -1,0 +1,12 @@
+# The build context is the repo root (the API embeds spec/*.json), so allow-list what
+# the image needs instead of shipping node_modules and the web app to the daemon.
+# BuildKit picks this file up because it sits next to the Dockerfile with a matching name.
+*
+!api/global.json
+!api/Directory.Build.props
+!api/src/
+!spec/constants.json
+!spec/species.json
+!spec/handles.json
+**/bin/
+**/obj/

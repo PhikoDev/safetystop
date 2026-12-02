@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.EntityFrameworkCore;
 using SafetyStop.Api.Data;
+using SafetyStop.Domain;
 
 namespace SafetyStop.Api.Endpoints;
 
@@ -14,16 +15,25 @@ public static class Leaderboards
     {
         app.MapGet("/leaderboard", Get)
             .WithTags("Leaderboard")
-            .WithSummary("Best dive per diver, highest first. Pass ?seed= for one reef.");
+            .WithSummary("Best dive per diver, highest first. ?seed= for one reef, ?challenge=YYYY-MM-DD for a daily challenge.");
+        app.MapGet("/challenge/today", Today)
+            .WithTags("Leaderboard")
+            .WithSummary("Today's daily challenge (UTC): its date and reef seed.");
         return app;
     }
 
     // Query-string parameters bind by name; nullable means optional (`?seed=` may be absent).
-    private static async Task<Ok<Leaderboard>> Get(SafetyStopDbContext db, CancellationToken ct, uint? seed = null, int? limit = null)
+    private static async Task<Ok<Leaderboard>> Get(
+        SafetyStopDbContext db,
+        CancellationToken ct,
+        uint? seed = null,
+        DateOnly? challenge = null,
+        int? limit = null)
     {
         var take = Math.Clamp(limit ?? DefaultLimit, 1, MaxLimit);
         IQueryable<Dive> dives = db.Dives.AsNoTracking();
         if (seed is { } s) dives = dives.Where(d => d.Seed == s);
+        if (challenge is { } day) dives = dives.Where(d => d.ChallengeDate == day);
 
         // "Best dive per diver": keep a dive if none of the same diver's dives beats it
         // (higher score, or the same score earlier). EF turns the inner .Any() into a
@@ -40,7 +50,13 @@ public static class Leaderboards
         var entries = best
             .Select((d, i) => new LeaderboardEntry(i + 1, d.Handle, d.Score, (uint)d.Seed, d.Id, d.CreatedAt))
             .ToList();
-        return TypedResults.Ok(new Leaderboard(seed, entries));
+        return TypedResults.Ok(new Leaderboard(seed, challenge, entries));
+    }
+
+    private static Ok<ChallengeInfo> Today(TimeProvider clock)
+    {
+        var today = DateOnly.FromDateTime(clock.GetUtcNow().UtcDateTime);
+        return TypedResults.Ok(new ChallengeInfo(today, DailyChallenge.SeedFor(today)));
     }
 
     /// <summary>

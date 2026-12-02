@@ -12,7 +12,8 @@
 	/** Real seconds the field-guide card stays up after a shot. */
 	const CARD_SECONDS = 7;
 
-	let shot = $state<Shot | null>(null);
+	// raw: the card compares shots by identity, and a deep proxy would never be === the original.
+	let shot = $state.raw<Shot | null>(null);
 	let flashKey = $state(0);
 
 	// Show each new shot: flash, then the card, auto-hidden after a while.

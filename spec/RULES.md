@@ -118,11 +118,33 @@ manta-0:  first = mantaFirstPassMinMs + pick(mantaFirstPassSlots) * mantaSlotMs
           windows[k] = [first + k * mantaPassIntervalMs, that + mantaPassDurationMs]
 eagle-ray-0: spotted-eagle-ray, appears only during the safety stop, once the stop timer
           has reached bonusAfterStopElapsedMs; one pass of eagleRayPassMs (no PRNG draw)
+for r in spawns.residents, for i in 0 until r.count:
+          {r.prefix}-{i}  r.speciesId, always present      (no PRNG draw)
+shark-0:  first = sharkFirstPassMinMs + pick(sharkFirstPassSlots) * sharkSlotMs
+          passes = 1 + pick(sharkMaxPasses)
+          windows[k] = [first + k * sharkPassIntervalMs, that + sharkPassDurationMs]
 ```
+
+Residents are the reef's regulars (butterflyfish, groupers, morays, clams, ...): always
+there, so only their instance id and species are checked. New entries are only ever
+appended, and new PRNG draws come after the existing ones, so older instances keep their
+species and windows when the table grows.
 
 Every dive starts at `validation.startDepthCm`.
 
 Fixture: `fixtures/spawns/tables.json`.
+
+## Daily challenge
+
+Everyone diving on the same UTC day gets the same reef:
+
+```
+dailySeed(year, month, day) = mulberry32((year * 10000 + month * 100 + day) XOR daily.seedXor).next()  // raw uint32
+```
+
+The API accepts a dive as a challenge entry only if its `seed` is the daily seed of the
+`challenge` date it names, and that date is today or yesterday in UTC (a dive can start
+just before midnight). Fixture: `fixtures/daily/seeds.json`.
 
 ## Photo scoring
 

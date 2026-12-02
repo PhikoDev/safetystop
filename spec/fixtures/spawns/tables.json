@@ -42,6 +42,144 @@
           "id": "eagle-ray-0",
           "speciesId": "spotted-eagle-ray",
           "safetyStopOnly": true
+        },
+        {
+          "id": "butterflyfish-0",
+          "speciesId": "threadfin-butterflyfish"
+        },
+        {
+          "id": "butterflyfish-1",
+          "speciesId": "threadfin-butterflyfish"
+        },
+        {
+          "id": "butterflyfish-2",
+          "speciesId": "threadfin-butterflyfish"
+        },
+        {
+          "id": "butterflyfish-3",
+          "speciesId": "threadfin-butterflyfish"
+        },
+        {
+          "id": "grouper-0",
+          "speciesId": "brown-marbled-grouper"
+        },
+        {
+          "id": "grouper-1",
+          "speciesId": "brown-marbled-grouper"
+        },
+        {
+          "id": "grouper-2",
+          "speciesId": "brown-marbled-grouper"
+        },
+        {
+          "id": "barracuda-0",
+          "speciesId": "great-barracuda"
+        },
+        {
+          "id": "barracuda-1",
+          "speciesId": "great-barracuda"
+        },
+        {
+          "id": "moray-0",
+          "speciesId": "giant-moray"
+        },
+        {
+          "id": "moray-1",
+          "speciesId": "giant-moray"
+        },
+        {
+          "id": "crab-0",
+          "speciesId": "spotted-reef-crab"
+        },
+        {
+          "id": "crab-1",
+          "speciesId": "spotted-reef-crab"
+        },
+        {
+          "id": "crab-2",
+          "speciesId": "spotted-reef-crab"
+        },
+        {
+          "id": "clam-0",
+          "speciesId": "giant-clam"
+        },
+        {
+          "id": "clam-1",
+          "speciesId": "giant-clam"
+        },
+        {
+          "id": "clam-2",
+          "speciesId": "giant-clam"
+        },
+        {
+          "id": "anemone-0",
+          "speciesId": "magnificent-sea-anemone"
+        },
+        {
+          "id": "anemone-1",
+          "speciesId": "magnificent-sea-anemone"
+        },
+        {
+          "id": "anemone-2",
+          "speciesId": "magnificent-sea-anemone"
+        },
+        {
+          "id": "seastar-0",
+          "speciesId": "red-knobbed-sea-star"
+        },
+        {
+          "id": "seastar-1",
+          "speciesId": "red-knobbed-sea-star"
+        },
+        {
+          "id": "seastar-2",
+          "speciesId": "red-knobbed-sea-star"
+        },
+        {
+          "id": "seastar-3",
+          "speciesId": "red-knobbed-sea-star"
+        },
+        {
+          "id": "urchin-0",
+          "speciesId": "long-spined-sea-urchin"
+        },
+        {
+          "id": "urchin-1",
+          "speciesId": "long-spined-sea-urchin"
+        },
+        {
+          "id": "urchin-2",
+          "speciesId": "long-spined-sea-urchin"
+        },
+        {
+          "id": "urchin-3",
+          "speciesId": "long-spined-sea-urchin"
+        },
+        {
+          "id": "jellyfish-0",
+          "speciesId": "moon-jellyfish"
+        },
+        {
+          "id": "jellyfish-1",
+          "speciesId": "moon-jellyfish"
+        },
+        {
+          "id": "jellyfish-2",
+          "speciesId": "moon-jellyfish"
+        },
+        {
+          "id": "shark-0",
+          "speciesId": "whitetip-reef-shark",
+          "windows": [
+            [
+              480000,
+              630000
+            ],
+            [
+              900000,
+              1050000
+            ]
+          ]
         }
       ]
     },
@@ -90,6 +228,140 @@
           "id": "eagle-ray-0",
           "speciesId": "spotted-eagle-ray",
           "safetyStopOnly": true
+        },
+        {
+          "id": "butterflyfish-0",
+          "speciesId": "threadfin-butterflyfish"
+        },
+        {
+          "id": "butterflyfish-1",
+          "speciesId": "threadfin-butterflyfish"
+        },
+        {
+          "id": "butterflyfish-2",
+          "speciesId": "threadfin-butterflyfish"
+        },
+        {
+          "id": "butterflyfish-3",
+          "speciesId": "threadfin-butterflyfish"
+        },
+        {
+          "id": "grouper-0",
+          "speciesId": "brown-marbled-grouper"
+        },
+        {
+          "id": "grouper-1",
+          "speciesId": "brown-marbled-grouper"
+        },
+        {
+          "id": "grouper-2",
+          "speciesId": "brown-marbled-grouper"
+        },
+        {
+          "id": "barracuda-0",
+          "speciesId": "great-barracuda"
+        },
+        {
+          "id": "barracuda-1",
+          "speciesId": "great-barracuda"
+        },
+        {
+          "id": "moray-0",
+          "speciesId": "giant-moray"
+        },
+        {
+          "id": "moray-1",
+          "speciesId": "giant-moray"
+        },
+        {
+          "id": "crab-0",
+          "speciesId": "spotted-reef-crab"
+        },
+        {
+          "id": "crab-1",
+          "speciesId": "spotted-reef-crab"
+        },
+        {
+          "id": "crab-2",
+          "speciesId": "spotted-reef-crab"
+        },
+        {
+          "id": "clam-0",
+          "speciesId": "giant-clam"
+        },
+        {
+          "id": "clam-1",
+          "speciesId": "giant-clam"
+        },
+        {
+          "id": "clam-2",
+          "speciesId": "giant-clam"
+        },
+        {
+          "id": "anemone-0",
+          "speciesId": "magnificent-sea-anemone"
+        },
+        {
+          "id": "anemone-1",
+          "speciesId": "magnificent-sea-anemone"
+        },
+        {
+          "id": "anemone-2",
+          "speciesId": "magnificent-sea-anemone"
+        },
+        {
+          "id": "seastar-0",
+          "speciesId": "red-knobbed-sea-star"
+        },
+        {
+          "id": "seastar-1",
+          "speciesId": "red-knobbed-sea-star"
+        },
+        {
+          "id": "seastar-2",
+          "speciesId": "red-knobbed-sea-star"
+        },
+        {
+          "id": "seastar-3",
+          "speciesId": "red-knobbed-sea-star"
+        },
+        {
+          "id": "urchin-0",
+          "speciesId": "long-spined-sea-urchin"
+        },
+        {
+          "id": "urchin-1",
+          "speciesId": "long-spined-sea-urchin"
+        },
+        {
+          "id": "urchin-2",
+          "speciesId": "long-spined-sea-urchin"
+        },
+        {
+          "id": "urchin-3",
+          "speciesId": "long-spined-sea-urchin"
+        },
+        {
+          "id": "jellyfish-0",
+          "speciesId": "moon-jellyfish"
+        },
+        {
+          "id": "jellyfish-1",
+          "speciesId": "moon-jellyfish"
+        },
+        {
+          "id": "jellyfish-2",
+          "speciesId": "moon-jellyfish"
+        },
+        {
+          "id": "shark-0",
+          "speciesId": "whitetip-reef-shark",
+          "windows": [
+            [
+              60000,
+              210000
+            ]
+          ]
         }
       ]
     },
@@ -138,6 +410,140 @@
           "id": "eagle-ray-0",
           "speciesId": "spotted-eagle-ray",
           "safetyStopOnly": true
+        },
+        {
+          "id": "butterflyfish-0",
+          "speciesId": "threadfin-butterflyfish"
+        },
+        {
+          "id": "butterflyfish-1",
+          "speciesId": "threadfin-butterflyfish"
+        },
+        {
+          "id": "butterflyfish-2",
+          "speciesId": "threadfin-butterflyfish"
+        },
+        {
+          "id": "butterflyfish-3",
+          "speciesId": "threadfin-butterflyfish"
+        },
+        {
+          "id": "grouper-0",
+          "speciesId": "brown-marbled-grouper"
+        },
+        {
+          "id": "grouper-1",
+          "speciesId": "brown-marbled-grouper"
+        },
+        {
+          "id": "grouper-2",
+          "speciesId": "brown-marbled-grouper"
+        },
+        {
+          "id": "barracuda-0",
+          "speciesId": "great-barracuda"
+        },
+        {
+          "id": "barracuda-1",
+          "speciesId": "great-barracuda"
+        },
+        {
+          "id": "moray-0",
+          "speciesId": "giant-moray"
+        },
+        {
+          "id": "moray-1",
+          "speciesId": "giant-moray"
+        },
+        {
+          "id": "crab-0",
+          "speciesId": "spotted-reef-crab"
+        },
+        {
+          "id": "crab-1",
+          "speciesId": "spotted-reef-crab"
+        },
+        {
+          "id": "crab-2",
+          "speciesId": "spotted-reef-crab"
+        },
+        {
+          "id": "clam-0",
+          "speciesId": "giant-clam"
+        },
+        {
+          "id": "clam-1",
+          "speciesId": "giant-clam"
+        },
+        {
+          "id": "clam-2",
+          "speciesId": "giant-clam"
+        },
+        {
+          "id": "anemone-0",
+          "speciesId": "magnificent-sea-anemone"
+        },
+        {
+          "id": "anemone-1",
+          "speciesId": "magnificent-sea-anemone"
+        },
+        {
+          "id": "anemone-2",
+          "speciesId": "magnificent-sea-anemone"
+        },
+        {
+          "id": "seastar-0",
+          "speciesId": "red-knobbed-sea-star"
+        },
+        {
+          "id": "seastar-1",
+          "speciesId": "red-knobbed-sea-star"
+        },
+        {
+          "id": "seastar-2",
+          "speciesId": "red-knobbed-sea-star"
+        },
+        {
+          "id": "seastar-3",
+          "speciesId": "red-knobbed-sea-star"
+        },
+        {
+          "id": "urchin-0",
+          "speciesId": "long-spined-sea-urchin"
+        },
+        {
+          "id": "urchin-1",
+          "speciesId": "long-spined-sea-urchin"
+        },
+        {
+          "id": "urchin-2",
+          "speciesId": "long-spined-sea-urchin"
+        },
+        {
+          "id": "urchin-3",
+          "speciesId": "long-spined-sea-urchin"
+        },
+        {
+          "id": "jellyfish-0",
+          "speciesId": "moon-jellyfish"
+        },
+        {
+          "id": "jellyfish-1",
+          "speciesId": "moon-jellyfish"
+        },
+        {
+          "id": "jellyfish-2",
+          "speciesId": "moon-jellyfish"
+        },
+        {
+          "id": "shark-0",
+          "speciesId": "whitetip-reef-shark",
+          "windows": [
+            [
+              420000,
+              570000
+            ]
+          ]
         }
       ]
     },
@@ -186,6 +592,144 @@
           "id": "eagle-ray-0",
           "speciesId": "spotted-eagle-ray",
           "safetyStopOnly": true
+        },
+        {
+          "id": "butterflyfish-0",
+          "speciesId": "threadfin-butterflyfish"
+        },
+        {
+          "id": "butterflyfish-1",
+          "speciesId": "threadfin-butterflyfish"
+        },
+        {
+          "id": "butterflyfish-2",
+          "speciesId": "threadfin-butterflyfish"
+        },
+        {
+          "id": "butterflyfish-3",
+          "speciesId": "threadfin-butterflyfish"
+        },
+        {
+          "id": "grouper-0",
+          "speciesId": "brown-marbled-grouper"
+        },
+        {
+          "id": "grouper-1",
+          "speciesId": "brown-marbled-grouper"
+        },
+        {
+          "id": "grouper-2",
+          "speciesId": "brown-marbled-grouper"
+        },
+        {
+          "id": "barracuda-0",
+          "speciesId": "great-barracuda"
+        },
+        {
+          "id": "barracuda-1",
+          "speciesId": "great-barracuda"
+        },
+        {
+          "id": "moray-0",
+          "speciesId": "giant-moray"
+        },
+        {
+          "id": "moray-1",
+          "speciesId": "giant-moray"
+        },
+        {
+          "id": "crab-0",
+          "speciesId": "spotted-reef-crab"
+        },
+        {
+          "id": "crab-1",
+          "speciesId": "spotted-reef-crab"
+        },
+        {
+          "id": "crab-2",
+          "speciesId": "spotted-reef-crab"
+        },
+        {
+          "id": "clam-0",
+          "speciesId": "giant-clam"
+        },
+        {
+          "id": "clam-1",
+          "speciesId": "giant-clam"
+        },
+        {
+          "id": "clam-2",
+          "speciesId": "giant-clam"
+        },
+        {
+          "id": "anemone-0",
+          "speciesId": "magnificent-sea-anemone"
+        },
+        {
+          "id": "anemone-1",
+          "speciesId": "magnificent-sea-anemone"
+        },
+        {
+          "id": "anemone-2",
+          "speciesId": "magnificent-sea-anemone"
+        },
+        {
+          "id": "seastar-0",
+          "speciesId": "red-knobbed-sea-star"
+        },
+        {
+          "id": "seastar-1",
+          "speciesId": "red-knobbed-sea-star"
+        },
+        {
+          "id": "seastar-2",
+          "speciesId": "red-knobbed-sea-star"
+        },
+        {
+          "id": "seastar-3",
+          "speciesId": "red-knobbed-sea-star"
+        },
+        {
+          "id": "urchin-0",
+          "speciesId": "long-spined-sea-urchin"
+        },
+        {
+          "id": "urchin-1",
+          "speciesId": "long-spined-sea-urchin"
+        },
+        {
+          "id": "urchin-2",
+          "speciesId": "long-spined-sea-urchin"
+        },
+        {
+          "id": "urchin-3",
+          "speciesId": "long-spined-sea-urchin"
+        },
+        {
+          "id": "jellyfish-0",
+          "speciesId": "moon-jellyfish"
+        },
+        {
+          "id": "jellyfish-1",
+          "speciesId": "moon-jellyfish"
+        },
+        {
+          "id": "jellyfish-2",
+          "speciesId": "moon-jellyfish"
+        },
+        {
+          "id": "shark-0",
+          "speciesId": "whitetip-reef-shark",
+          "windows": [
+            [
+              360000,
+              510000
+            ],
+            [
+              780000,
+              930000
+            ]
+          ]
         }
       ]
     },
@@ -234,6 +778,140 @@
           "id": "eagle-ray-0",
           "speciesId": "spotted-eagle-ray",
           "safetyStopOnly": true
+        },
+        {
+          "id": "butterflyfish-0",
+          "speciesId": "threadfin-butterflyfish"
+        },
+        {
+          "id": "butterflyfish-1",
+          "speciesId": "threadfin-butterflyfish"
+        },
+        {
+          "id": "butterflyfish-2",
+          "speciesId": "threadfin-butterflyfish"
+        },
+        {
+          "id": "butterflyfish-3",
+          "speciesId": "threadfin-butterflyfish"
+        },
+        {
+          "id": "grouper-0",
+          "speciesId": "brown-marbled-grouper"
+        },
+        {
+          "id": "grouper-1",
+          "speciesId": "brown-marbled-grouper"
+        },
+        {
+          "id": "grouper-2",
+          "speciesId": "brown-marbled-grouper"
+        },
+        {
+          "id": "barracuda-0",
+          "speciesId": "great-barracuda"
+        },
+        {
+          "id": "barracuda-1",
+          "speciesId": "great-barracuda"
+        },
+        {
+          "id": "moray-0",
+          "speciesId": "giant-moray"
+        },
+        {
+          "id": "moray-1",
+          "speciesId": "giant-moray"
+        },
+        {
+          "id": "crab-0",
+          "speciesId": "spotted-reef-crab"
+        },
+        {
+          "id": "crab-1",
+          "speciesId": "spotted-reef-crab"
+        },
+        {
+          "id": "crab-2",
+          "speciesId": "spotted-reef-crab"
+        },
+        {
+          "id": "clam-0",
+          "speciesId": "giant-clam"
+        },
+        {
+          "id": "clam-1",
+          "speciesId": "giant-clam"
+        },
+        {
+          "id": "clam-2",
+          "speciesId": "giant-clam"
+        },
+        {
+          "id": "anemone-0",
+          "speciesId": "magnificent-sea-anemone"
+        },
+        {
+          "id": "anemone-1",
+          "speciesId": "magnificent-sea-anemone"
+        },
+        {
+          "id": "anemone-2",
+          "speciesId": "magnificent-sea-anemone"
+        },
+        {
+          "id": "seastar-0",
+          "speciesId": "red-knobbed-sea-star"
+        },
+        {
+          "id": "seastar-1",
+          "speciesId": "red-knobbed-sea-star"
+        },
+        {
+          "id": "seastar-2",
+          "speciesId": "red-knobbed-sea-star"
+        },
+        {
+          "id": "seastar-3",
+          "speciesId": "red-knobbed-sea-star"
+        },
+        {
+          "id": "urchin-0",
+          "speciesId": "long-spined-sea-urchin"
+        },
+        {
+          "id": "urchin-1",
+          "speciesId": "long-spined-sea-urchin"
+        },
+        {
+          "id": "urchin-2",
+          "speciesId": "long-spined-sea-urchin"
+        },
+        {
+          "id": "urchin-3",
+          "speciesId": "long-spined-sea-urchin"
+        },
+        {
+          "id": "jellyfish-0",
+          "speciesId": "moon-jellyfish"
+        },
+        {
+          "id": "jellyfish-1",
+          "speciesId": "moon-jellyfish"
+        },
+        {
+          "id": "jellyfish-2",
+          "speciesId": "moon-jellyfish"
+        },
+        {
+          "id": "shark-0",
+          "speciesId": "whitetip-reef-shark",
+          "windows": [
+            [
+              420000,
+              570000
+            ]
+          ]
         }
       ]
     },
@@ -278,6 +956,144 @@
           "id": "eagle-ray-0",
           "speciesId": "spotted-eagle-ray",
           "safetyStopOnly": true
+        },
+        {
+          "id": "butterflyfish-0",
+          "speciesId": "threadfin-butterflyfish"
+        },
+        {
+          "id": "butterflyfish-1",
+          "speciesId": "threadfin-butterflyfish"
+        },
+        {
+          "id": "butterflyfish-2",
+          "speciesId": "threadfin-butterflyfish"
+        },
+        {
+          "id": "butterflyfish-3",
+          "speciesId": "threadfin-butterflyfish"
+        },
+        {
+          "id": "grouper-0",
+          "speciesId": "brown-marbled-grouper"
+        },
+        {
+          "id": "grouper-1",
+          "speciesId": "brown-marbled-grouper"
+        },
+        {
+          "id": "grouper-2",
+          "speciesId": "brown-marbled-grouper"
+        },
+        {
+          "id": "barracuda-0",
+          "speciesId": "great-barracuda"
+        },
+        {
+          "id": "barracuda-1",
+          "speciesId": "great-barracuda"
+        },
+        {
+          "id": "moray-0",
+          "speciesId": "giant-moray"
+        },
+        {
+          "id": "moray-1",
+          "speciesId": "giant-moray"
+        },
+        {
+          "id": "crab-0",
+          "speciesId": "spotted-reef-crab"
+        },
+        {
+          "id": "crab-1",
+          "speciesId": "spotted-reef-crab"
+        },
+        {
+          "id": "crab-2",
+          "speciesId": "spotted-reef-crab"
+        },
+        {
+          "id": "clam-0",
+          "speciesId": "giant-clam"
+        },
+        {
+          "id": "clam-1",
+          "speciesId": "giant-clam"
+        },
+        {
+          "id": "clam-2",
+          "speciesId": "giant-clam"
+        },
+        {
+          "id": "anemone-0",
+          "speciesId": "magnificent-sea-anemone"
+        },
+        {
+          "id": "anemone-1",
+          "speciesId": "magnificent-sea-anemone"
+        },
+        {
+          "id": "anemone-2",
+          "speciesId": "magnificent-sea-anemone"
+        },
+        {
+          "id": "seastar-0",
+          "speciesId": "red-knobbed-sea-star"
+        },
+        {
+          "id": "seastar-1",
+          "speciesId": "red-knobbed-sea-star"
+        },
+        {
+          "id": "seastar-2",
+          "speciesId": "red-knobbed-sea-star"
+        },
+        {
+          "id": "seastar-3",
+          "speciesId": "red-knobbed-sea-star"
+        },
+        {
+          "id": "urchin-0",
+          "speciesId": "long-spined-sea-urchin"
+        },
+        {
+          "id": "urchin-1",
+          "speciesId": "long-spined-sea-urchin"
+        },
+        {
+          "id": "urchin-2",
+          "speciesId": "long-spined-sea-urchin"
+        },
+        {
+          "id": "urchin-3",
+          "speciesId": "long-spined-sea-urchin"
+        },
+        {
+          "id": "jellyfish-0",
+          "speciesId": "moon-jellyfish"
+        },
+        {
+          "id": "jellyfish-1",
+          "speciesId": "moon-jellyfish"
+        },
+        {
+          "id": "jellyfish-2",
+          "speciesId": "moon-jellyfish"
+        },
+        {
+          "id": "shark-0",
+          "speciesId": "whitetip-reef-shark",
+          "windows": [
+            [
+              180000,
+              330000
+            ],
+            [
+              600000,
+              750000
+            ]
+          ]
         }
       ]
     }

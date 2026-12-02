@@ -9,7 +9,7 @@ public class SpecTests
     public void Rules_load_from_the_embedded_constants()
     {
         var rules = Rules.Current;
-        Assert.Equal(4, rules.Version);
+        Assert.Equal(5, rules.Version);
         Assert.Equal(3000, rules.Time.SampleIntervalGameMs);
         Assert.Equal(["bluestripe-snapper", "blue-green-chromis", "bigeye-trevally"], rules.Spawns.SchoolSpecies);
     }
@@ -24,7 +24,7 @@ public class SpecTests
             [Rarity.Rare] = 60,
             [Rarity.Legendary] = 150,
         };
-        Assert.Equal(8, SpeciesCatalog.All.Count);
+        Assert.Equal(19, SpeciesCatalog.All.Count);
         Assert.All(SpeciesCatalog.All, s => Assert.Equal(pointsByRarity[s.Rarity], s.Points));
     }
 

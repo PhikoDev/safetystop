@@ -59,8 +59,15 @@
 		diver.pitch = Math.max(-1.45, Math.min(1.45, diver.pitch - e.movementY * LOOK_SENSITIVITY));
 	}
 
+	/** Phones and tablets: no pointer lock, a tap just starts or resumes the dive. */
+	const coarsePointer = window.matchMedia('(pointer: coarse)').matches;
+
 	function requestLock() {
 		if (!session.assetsReady) return;
+		if (coarsePointer) {
+			session.start();
+			return;
+		}
 		if (session.status === 'ready' || session.status === 'paused') {
 			void renderer.domElement.requestPointerLock();
 		}
@@ -83,6 +90,15 @@
 			canvas.removeEventListener('click', requestLock);
 			document.removeEventListener('pointerlockchange', onLockChange);
 		};
+	});
+
+	// A hidden tab (phone locked, app switched) pauses the dive on every device.
+	$effect(() => {
+		const onHide = () => {
+			if (document.hidden) session.pause();
+		};
+		document.addEventListener('visibilitychange', onHide);
+		return () => document.removeEventListener('visibilitychange', onHide);
 	});
 
 	// Release the mouse when the dive ends so the end screen is clickable.
@@ -134,21 +150,23 @@
 				-Math.cos(yaw) * Math.cos(pitch)
 			);
 			right.set(Math.cos(yaw), 0, -Math.sin(yaw));
+			const { touch } = session;
 			const speed =
 				CRUISE_SPEED *
 				(keys.has('ShiftLeft') || keys.has('ShiftRight')
 					? BOOST_MULTIPLIER
-					: keys.has('AltLeft') || keys.has('AltRight')
+					: keys.has('AltLeft') || keys.has('AltRight') || touch.careful
 						? CAREFUL_MULTIPLIER
 						: 1);
 
+			// Keyboard and touch joystick add up; either alone gives the full range.
 			target
 				.set(0, 0, 0)
-				.addScaledVector(forward, axis('KeyW', 'KeyS'))
-				.addScaledVector(right, axis('KeyD', 'KeyA'));
+				.addScaledVector(forward, axis('KeyW', 'KeyS') + touch.moveY)
+				.addScaledVector(right, axis('KeyD', 'KeyA') + touch.moveX);
 			if (target.lengthSq() > 1) target.normalize();
 			target.multiplyScalar(speed);
-			target.y += axis('Space', 'KeyC') * TRIM_SPEED;
+			target.y += Math.max(-1, Math.min(1, axis('Space', 'KeyC') + touch.trim)) * TRIM_SPEED;
 		} else {
 			target.set(0, 0, 0);
 		}

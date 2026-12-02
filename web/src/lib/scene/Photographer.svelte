@@ -78,7 +78,14 @@
 
 	// Viewfinder focus hint at ~10 Hz: enough to feel live, cheap on mobile.
 	let sinceFocus = 0;
+	// svelte-ignore state_referenced_locally
+	let handledShutter = session.shutterRequests;
 	useTask((delta) => {
+		// Touch shutter button (outside the canvas) → fire on the next frame.
+		if (session.shutterRequests !== handledShutter) {
+			handledShutter = session.shutterRequests;
+			shoot();
+		}
 		sinceFocus += delta;
 		if (sinceFocus < 0.1) return;
 		sinceFocus = 0;

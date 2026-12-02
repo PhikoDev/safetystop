@@ -4,13 +4,15 @@ namespace SafetyStop.Domain;
 public sealed record DiveClaims(int Score, int AscentViolations, double AirBar, EndReason? EndReason);
 
 /// <summary>The compact dive log a client submits when a dive ends.</summary>
+/// <param name="Challenge">The daily challenge this dive was for, if any (checked by the API, which owns the clock).</param>
 public sealed record DiveLog(
     int RulesVersion,
     uint Seed,
     string Handle,
     IReadOnlyList<int> SamplesCm,
     IReadOnlyList<PhotoEvent> Photos,
-    DiveClaims Claimed);
+    DiveClaims Claimed,
+    DateOnly? Challenge = null);
 
 /// <summary>Stable, machine-readable rejection reasons (spec/RULES.md § Dive-log validation).</summary>
 /// <remarks>Serialized camelCase ("impossibleDepthChange"); the client maps them to messages.</remarks>
@@ -35,6 +37,9 @@ public enum ValidationCode
     AirMismatch,
     EndReasonMismatch,
     ScoreMismatch,
+
+    /// <summary>API-level (needs the clock): the challenge date doesn't match the seed, or is too old.</summary>
+    InvalidChallenge,
 }
 
 /// <param name="At">Index of the first offending sample or photo, where that applies.</param>

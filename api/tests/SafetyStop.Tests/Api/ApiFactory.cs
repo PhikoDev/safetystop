@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
@@ -18,14 +19,29 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
 {
     public string? ConnectionString { get; init; }
     public int SubmissionsPerMinute { get; init; } = 10_000;
+    public string? ClientIpHeader { get; init; }
+
+    /// <summary>The API's clock; daily-challenge tests pin it to a known day.</summary>
+    public static readonly DateTimeOffset Now = new(2026, 12, 1, 15, 0, 0, TimeSpan.Zero);
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         // UseSetting adds to configuration, overriding appsettings.json and env vars.
         builder.UseSetting("RateLimits:DiveSubmissionsPerMinute", SubmissionsPerMinute.ToString());
         if (ConnectionString is not null) builder.UseSetting("ConnectionStrings:Postgres", ConnectionString);
+        if (ClientIpHeader is not null) builder.UseSetting("RateLimits:ClientIpHeader", ClientIpHeader);
         // Keep test output readable: no SQL for every query.
         builder.UseSetting("Logging:LogLevel:Microsoft.EntityFrameworkCore", "Warning");
+        // Swap a registered service, like jest.mock for one dependency: the same app, a fixed clock.
+        builder.ConfigureTestServices(services => services.AddSingleton<TimeProvider>(new FixedClock(Now)));
+    }
+
+    /// <summary>Starts at a known instant and ticks 1 ms per reading, so dives stay ordered.</summary>
+    private sealed class FixedClock(DateTimeOffset start) : TimeProvider
+    {
+        private long _ticks;
+
+        public override DateTimeOffset GetUtcNow() => start.AddMilliseconds(Interlocked.Increment(ref _ticks));
     }
 }
 

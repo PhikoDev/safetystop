@@ -10,7 +10,11 @@
 <main>
 	<h1>Safety Stop</h1>
 	<p class="tagline">Shoot the reef. Watch your air. Don't skip the stop.</p>
-	<a class="dive" href={resolve('/play')}>Start dive</a>
+	<div class="actions">
+		<a class="dive" href="{resolve('/play')}?challenge=today">Today's reef</a>
+		<a class="dive secondary" href={resolve('/play')}>Random reef</a>
+	</div>
+	<p class="hint">Everyone dives the same reef each day. New reef at 00:00 UTC.</p>
 </main>
 
 <style>
@@ -33,9 +37,24 @@
 		margin: 0;
 		opacity: 0.8;
 	}
-	.dive {
-		justify-self: center;
+	.actions {
+		display: flex;
+		gap: 0.75rem;
+		justify-content: center;
+		flex-wrap: wrap;
 		margin-top: 1rem;
+	}
+	.hint {
+		margin: 0;
+		font-size: 0.85rem;
+		opacity: 0.65;
+	}
+	.dive.secondary {
+		background: transparent;
+		color: #e6fbff;
+		border: 1px solid rgb(230 251 255 / 0.5);
+	}
+	.dive {
 		padding: 0.8rem 1.6rem;
 		border-radius: 999px;
 		background: #e6fbff;

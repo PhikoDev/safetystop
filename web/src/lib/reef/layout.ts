@@ -1,12 +1,13 @@
 /**
  * Reef dressing: rocks and coral mounds, the corals growing on them, plants on the
- * sand, and ambient (non-scoring) animals. A pure function of the seed, so a shared
+ * sand, and homes for the reef's regular animals. A pure function of the seed, so a shared
  * reef looks the same for everyone. Scenery only: not part of the server contract, and
  * it never touches the spawn-table PRNG stream.
  */
 import { Color, Vector3 } from 'three';
 import { mulberry32 } from '#lib/sim/prng.ts';
 import { floorY, generateRocks } from '#lib/sim/terrain.ts';
+import type { ResidentKind, ResidentSpot } from '#lib/creatures/resident.ts';
 import { ROCK_TONES, rockColliders, surface, type RockShape } from './rocks.ts';
 
 export type PropKind =
@@ -23,8 +24,6 @@ export type PropKind =
 	| 'seagrass-tuft'
 	| 'broad-algae-frond'
 	| 'rubble-scatter-decal'
-	| 'starfish'
-	| 'sea-urchin'
 	| 'reef-swim-through-arch';
 
 export type AmbientKind =
@@ -63,9 +62,7 @@ export const PROPS: Record<PropKind, PropSpec> = {
 	'sea-whip': { sway: 0.5, colourful: true },
 	'seagrass-tuft': { sway: 1 },
 	'broad-algae-frond': { sway: 0.8 },
-	'rubble-scatter-decal': { sway: 0 },
-	starfish: { sway: 0 },
-	'sea-urchin': { sway: 0 }
+	'rubble-scatter-decal': { sway: 0 }
 };
 
 export interface PropPlacement {
@@ -79,14 +76,6 @@ export interface PropPlacement {
 	hsl: [number, number, number];
 }
 
-export interface AmbientPlacement {
-	kind: AmbientKind;
-	x: number;
-	y: number;
-	z: number;
-	rotY: number;
-}
-
 export interface Sphere {
 	x: number;
 	y: number;
@@ -97,7 +86,11 @@ export interface Sphere {
 export interface ReefLayout {
 	rocks: RockShape[];
 	props: PropPlacement[];
-	ambient: AmbientPlacement[];
+	/**
+	 * Candidate homes for each kind of reef regular, in order. The spawn table decides
+	 * how many there are; `{kind}-{i}` lives at `residents[kind][i]`.
+	 */
+	residents: Record<ResidentKind, ResidentSpot[]>;
 	/** Everything solid: the diver bumps into it and photos can't see through it. */
 	colliders: Sphere[];
 }
@@ -157,7 +150,6 @@ export function generateReef(seed: number): ReefLayout {
 	const rand = mulberry32((seed ^ REEF_XOR) >>> 0);
 	const rocks: RockShape[] = [];
 	const props: PropPlacement[] = [];
-	const ambient: AmbientPlacement[] = [];
 	const colliders: Sphere[] = [];
 	const between = (a: number, b: number) => a + rand() * (b - a);
 	const pick = <T>(list: readonly T[]) => list[Math.floor(rand() * list.length)];
@@ -312,12 +304,11 @@ export function generateReef(seed: number): ReefLayout {
 		}
 	}
 
-	// 5. Scatter on the sand: rubble, algae, starfish, urchins.
+	// 5. Scatter on the sand: rubble and algae. (Sea stars and urchins are residents:
+	//    every one you see can be photographed.)
 	const scatter: [PropKind, number, [number, number]][] = [
 		['rubble-scatter-decal', 30, [0.8, 1.4]],
-		['broad-algae-frond', 40, [1, 1.8]],
-		['starfish', 16, [0.8, 1.2]],
-		['sea-urchin', 10, [0.25, 0.4]]
+		['broad-algae-frond', 40, [1, 1.8]]
 	];
 	for (const [kind, count, [s0, s1]] of scatter) {
 		for (let k = 0; k < count; k++) {
@@ -327,51 +318,69 @@ export function generateReef(seed: number): ReefLayout {
 		}
 	}
 
-	// 6. Ambient life. It looks alive, but none of it is in the spawn table, so it never scores.
-	const add = (
-		kind: AmbientKind,
+	// 6. Homes for the reef regulars (spawn-table residents), near the reef patches.
+	const residents: Record<ResidentKind, ResidentSpot[]> = {
+		butterflyfish: [],
+		grouper: [],
+		barracuda: [],
+		moray: [],
+		crab: [],
+		clam: [],
+		anemone: [],
+		seastar: [],
+		urchin: [],
+		jellyfish: []
+	};
+	const home = (
+		kind: ResidentKind,
 		x: number,
 		z: number,
 		above: number,
 		rotY = rand() * Math.PI * 2
-	) => ambient.push({ kind, x, y: Math.min(floorY(seed, x, z) + above, -1.5), z, rotY });
+	) => residents[kind].push({ x, y: Math.min(floorY(seed, x, z) + above, -1.5), z, rotY });
 	const beside = (m: RockShape, extra: number) => {
 		const a = rand() * Math.PI * 2;
 		const d = Math.max(m.sx, m.sz) * 1.15 + extra;
 		return [m.x + Math.cos(a) * d, m.z + Math.sin(a) * d, a] as const;
 	};
-	mounds.forEach((m, i) => {
-		if (i % 3 === 0) {
-			const [x, z] = beside(m, 1.5);
-			add('butterflyfish', x, z, between(1, 2.5));
-			add('butterflyfish', x + 0.6, z + 0.4, between(1, 2.5));
+	const onSand = (): [number, number] => {
+		for (let tries = 0; tries < 30; tries++) {
+			const x = between(-AREA * 0.8, AREA * 0.8);
+			const z = between(-AREA * 0.8, AREA * 0.8);
+			if (free(x, z, 0.8)) return [x, z];
 		}
-		if (i % 3 === 1) {
-			const [x, z, a] = beside(m, 0.6);
-			add('grouper', x, z, 0.9, -a + Math.PI / 2);
-		}
-		if (i % 4 === 2) {
-			// Moray at the base of the mound, facing out.
-			const [x, z, a] = beside(m, -0.3);
-			add('moray', x, z, 0, Math.PI / 2 - a);
-		}
-		if (i % 3 === 2) {
-			const [x, z] = beside(m, 1.2);
-			add('anemone', x, z, 0);
-		}
-		if (i % 4 === 0) {
-			const [x, z] = beside(m, 2);
-			add('clam', x, z, 0);
-		}
-	});
-	for (let k = 0; k < 5; k++) {
-		const x = between(-AREA, AREA);
-		const z = between(-AREA, AREA);
-		if (free(x, z, 1)) add('crab', x, z, 0);
+		return [between(-20, 20), between(-20, 0)];
+	};
+	const SPOTS = 6;
+	for (let i = 0; i < SPOTS; i++) {
+		const m = mounds[i % mounds.length];
+		// Butterflyfish come in pairs: two homes per coral head.
+		const [bx, bz] = beside(m, 1.5);
+		home('butterflyfish', bx, bz, between(1, 2.5));
+		home('butterflyfish', bx + 0.6, bz + 0.4, between(1, 2.5));
+		const g = mounds[(i * 3 + 1) % mounds.length];
+		const [gx, gz, ga] = beside(g, 0.6);
+		home('grouper', gx, gz, 0.9, -ga + Math.PI / 2);
+		// Moray at the base of a mound, facing out.
+		const mo = mounds[(i * 5 + 2) % mounds.length];
+		const [mx, mz, ma] = beside(mo, -0.3);
+		home('moray', mx, mz, 0, Math.PI / 2 - ma);
+		const c = mounds[(i * 7 + 3) % mounds.length];
+		const [cx, cz] = beside(c, 2);
+		home('clam', cx, cz, 0);
+		const an = mounds[(i * 2 + 4) % mounds.length];
+		const [ax, az] = beside(an, 1.2);
+		home('anemone', ax, az, 0);
+		home('crab', ...onSand(), 0);
+		home('seastar', ...onSand(), 0);
+		const ur = rocks[(i * 11 + 5) % rocks.length];
+		const [ux, uz] = beside(ur, 0.5);
+		home('urchin', ux, uz, 0);
+		home('barracuda', between(-40, 40), between(-40, 30), between(5, 8));
+		home('jellyfish', between(-35, 35), between(-35, 25), between(4, 9));
 	}
-	for (let k = 0; k < 3; k++) add('barracuda', between(-40, 40), between(-40, 30), between(5, 8));
 
-	return { rocks, props, ambient, colliders };
+	return { rocks, props, residents, colliders };
 }
 
 /** Every collision sphere on the reef, for the diver and line-of-sight checks. */

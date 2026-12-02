@@ -29,6 +29,10 @@ export const ANIMALS = {
 	crab: 'models/animals/crab.glb',
 	clam: 'models/animals/clam.glb',
 	anemone: 'models/animals/anemone.glb',
+	seastar: 'models/animals/seastar.glb',
+	urchin: 'models/animals/urchin.glb',
+	jellyfish: 'models/animals/jellyfish.glb',
+	shark: 'models/animals/shark.glb',
 	schoolDeep: 'models/animals/school-deep.glb',
 	schoolLong: 'models/animals/school-long.glb'
 } as const;

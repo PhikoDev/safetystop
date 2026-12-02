@@ -32,4 +32,7 @@ public sealed record DiveView(
 public sealed record LeaderboardEntry(int Rank, string Handle, int Score, uint Seed, Guid DiveId, DateTimeOffset CreatedAt);
 
 /// <param name="Seed">The reef, or null for the global board (best dive per diver on any reef).</param>
-public sealed record Leaderboard(uint? Seed, IReadOnlyList<LeaderboardEntry> Entries);
+/// <param name="Challenge">The daily challenge the board is for, if any.</param>
+public sealed record Leaderboard(uint? Seed, DateOnly? Challenge, IReadOnlyList<LeaderboardEntry> Entries);
+
+public sealed record ChallengeInfo(DateOnly Date, uint Seed);

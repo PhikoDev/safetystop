@@ -14,7 +14,7 @@
 	/**
 	 * Manta: Quaternius model (~8 m wide as exported), scaled to a 3.7 m reef manta.
 	 * Eagle ray: the Polyfork stingray at ~2.2 m, darkened toward the eagle ray's
-	 * near-black back.
+	 * near-black back. Shark: the Polyfork reef shark, 1.6 m like a whitetip.
 	 */
 	const looks: Record<
 		Ray['kind'],
@@ -25,6 +25,12 @@
 			rig: { scale: 0.45, yaw: 0 },
 			swim: ['Swim', 0.55],
 			flee: ['Swim', 1.4]
+		},
+		shark: {
+			path: ANIMALS.shark,
+			rig: { scale: 1, lift: 0.26 },
+			swim: ['Swim', 0.7],
+			flee: ['Swim fast', 1.3]
 		},
 		eagleRay: {
 			path: ANIMALS.eagleRay,

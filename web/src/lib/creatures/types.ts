@@ -14,7 +14,8 @@ export interface WorldContext {
 	time: number;
 }
 
-export type CreatureKind = 'school' | 'turtle' | 'octopus' | 'manta' | 'eagleRay';
+export type CreatureKind =
+	'school' | 'turtle' | 'octopus' | 'manta' | 'eagleRay' | 'shark' | 'resident';
 
 export interface Creature {
 	readonly id: string;

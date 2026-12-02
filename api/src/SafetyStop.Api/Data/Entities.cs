@@ -32,6 +32,9 @@ public sealed class Dive
     public required string Handle { get; init; }
     public int RulesVersion { get; init; }
 
+    /// <summary>The daily challenge this dive counts for, if any (a Postgres <c>date</c>).</summary>
+    public DateOnly? ChallengeDate { get; init; }
+
     /// <summary>The server-computed total, the leaderboard sort key.</summary>
     public int Score { get; init; }
 

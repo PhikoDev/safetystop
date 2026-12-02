@@ -189,4 +189,16 @@
 			bottom: 0.5rem;
 		}
 	}
+
+	/* Phones in landscape: a compact computer up top, out of the left thumb's way. */
+	@media (max-height: 500px) and (pointer: coarse) {
+		.computer {
+			top: max(3rem, env(safe-area-inset-top));
+			bottom: auto;
+			left: max(0.75rem, env(safe-area-inset-left));
+			right: auto;
+			scale: 0.62;
+			transform-origin: top left;
+		}
+	}
 </style>

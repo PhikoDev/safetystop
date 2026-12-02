@@ -15,7 +15,8 @@ describe('reef layout', () => {
 	it('fills the reef: every scenery rock plus coral mounds, overgrown', () => {
 		expect(reef.rocks.length).toBeGreaterThan(generateRocks(seed).length + 15);
 		expect(reef.props.length).toBeGreaterThan(500);
-		expect(reef.ambient.length).toBeGreaterThan(15);
+		for (const homes of Object.values(reef.residents))
+			expect(homes.length).toBeGreaterThanOrEqual(4);
 	});
 
 	it('keeps the entry point clear', () => {
