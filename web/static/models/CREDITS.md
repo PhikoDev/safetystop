@@ -38,7 +38,6 @@ From the [Polyfork Coral Reef kit](https://polyfork.dev/kit/coral-reef-a7128a), 
 - `reef/rubble-scatter-decal.glb`: Rubble Scatter Decal by Polyfork (https://polyfork.dev/asset/rubble-scatter-decal-61332b), CC BY 4.0. Modified: compressed; simplified to about half the triangles; rig, normals and animations removed (the game sways plants in a shader).
 - `reef/wreck-fishing-boat.glb`: Sunken Fishing Boat by Polyfork (https://polyfork.dev/asset/sunken-fishing-boat-061c70), CC BY 4.0. Modified: compressed; rig and animations removed.
 - `reef/anchor.glb`: Admiralty Anchor by Polyfork (https://polyfork.dev/asset/admiralty-anchor-bd6882), CC BY 4.0. Modified: compressed.
-- `reef/anchor-chain.glb`: Anchor Chain Run by Polyfork (https://polyfork.dev/asset/anchor-chain-run-d58343), CC BY 4.0. Modified: compressed; rig and animations removed.
 - `reef/cargo-crate.glb`: Encrusted Cargo Crate by Polyfork (https://polyfork.dev/asset/encrusted-cargo-crate-ce0760), CC BY 4.0. Modified: compressed.
 
 ## Quaternius (CC0)

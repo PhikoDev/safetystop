@@ -161,16 +161,8 @@
 		</dl>
 		<Logbook {session} />
 		<div class="actions">
-			<a href={resolve('/play')} data-sveltekit-reload>New reef</a>
-			<a
-				href="{resolve('/play')}?{session.challenge
-					? `challenge=${session.challenge}`
-					: `seed=${session.seed}`}"
-				data-sveltekit-reload
-				class="secondary"
-			>
-				Same reef again
-			</a>
+			<a href={resolve('/play')} data-sveltekit-reload>Dive again</a>
+			<a href={resolve('/')} class="secondary">Home</a>
 		</div>
 	</div>
 {/if}

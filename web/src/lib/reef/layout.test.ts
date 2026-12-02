@@ -23,8 +23,8 @@ describe('reef layout', () => {
 			expect(homes.length).toBeGreaterThanOrEqual(4);
 	});
 
-	it('keeps the entry point clear', () => {
-		for (const c of reef.colliders) {
+	it('keeps the entry point clear (apart from the boat, up at the surface)', () => {
+		for (const c of reef.colliders.filter((c) => c.y < -2)) {
 			expect(Math.hypot(c.x - 0, c.z - 14) - c.radius).toBeGreaterThan(2);
 		}
 	});
@@ -44,12 +44,25 @@ describe('reef layout', () => {
 		expect(obstacles(seed)).toEqual(reef.colliders);
 	});
 
-	it('moors the dive boat a swim away from the entry, its anchor on the seabed', () => {
+	it('moors the dive boat where the dive starts, its anchor on the seabed', () => {
 		const { mooring } = reef;
-		const fromStart = Math.hypot(mooring.x - 0, mooring.z - 14);
-		expect(fromStart).toBeGreaterThanOrEqual(30);
-		expect(fromStart).toBeLessThanOrEqual(46);
+		expect(Math.hypot(mooring.x - 0, mooring.z - 14)).toBeLessThan(6);
 		expect(mooring.anchor.y).toBeLessThan(-10);
+	});
+
+	it('never puts a plant or coral inside something solid', () => {
+		const sandPlants = reef.props.filter((p) =>
+			['seagrass-tuft', 'broad-algae-frond', 'rubble-scatter-decal'].includes(p.kind)
+		);
+		// Plants growing *on* a rock sit above the sand; only those on the sand are checked.
+		const onSand = (p: { x: number; y: number; z: number }) => p.y < floorY(seed, p.x, p.z) + 0.15;
+		for (const p of [...sandPlants, ...reef.grass].filter(onSand)) {
+			for (const c of reef.colliders) {
+				// Only obstacles that reach down to the sand matter for things growing on it.
+				if (c.y - c.radius > floorY(seed, c.x, c.z) + 0.5) continue;
+				expect(Math.hypot(p.x - c.x, p.z - c.z)).toBeGreaterThan(c.radius);
+			}
+		}
 	});
 
 	it('grows Neptune-grass meadows', () => {

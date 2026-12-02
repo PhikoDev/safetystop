@@ -8,7 +8,7 @@ and centred, surface slowly with a three-minute safety stop on the way up, and f
 way back to the boat.
 
 **[Play it → safetystop.phiko.dev](https://safetystop.phiko.dev)** · today's shared reef:
-[`/play?challenge=today`](https://safetystop.phiko.dev/play?challenge=today)
+[`/play`](https://safetystop.phiko.dev/play)
 
 ![Looking down the colonnaded avenue through the city gate](docs/media/hero.jpg)
 
@@ -115,7 +115,7 @@ pnpm stack      # Postgres on :5433, migrations, API on :5080 (Docker Compose)
 pnpm dev        # game on http://localhost:5173
 ```
 
-- `http://localhost:5173/play?challenge=today`: today's reef; `?seed=42` for any reef; `&embed=1` for iframe mode
+- `http://localhost:5173/play`: today's reef (everyone dives the same one, new at 00:00 UTC); `?embed=1` for iframe mode. In dev only, `?seed=42` loads any reef
 - `http://localhost:5080/openapi/v1.json`: the API description
 
 Controls: mouse to look, WASD to swim, click or F for a photo, Alt for a slow approach,

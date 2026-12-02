@@ -30,7 +30,6 @@ export type PropKind =
 	| 'rubble-scatter-decal'
 	| 'wreck-fishing-boat'
 	| 'anchor'
-	| 'anchor-chain'
 	| 'cargo-crate';
 
 interface PropSpec {
@@ -56,7 +55,6 @@ export const PROPS: Record<PropKind, PropSpec> = {
 	'rubble-scatter-decal': { sway: 0 },
 	'wreck-fishing-boat': { sway: 0 },
 	anchor: { sway: 0 },
-	'anchor-chain': { sway: 0 },
 	'cargo-crate': { sway: 0 }
 };
 
@@ -178,11 +176,15 @@ export function generateReef(seed: number): ReefLayout {
 	const pick = <T>(list: readonly T[]) => list[Math.floor(rand() * list.length)];
 
 	const taken = [...city.footprints.map((f) => ({ x: f.x, z: f.z, r: f.radius }))];
+	/** Clear of every solid thing: footprints, and the actual collision shapes. */
+	const clear = (x: number, z: number, radius: number) =>
+		taken.every((t) => Math.hypot(x - t.x, z - t.z) > t.r + radius + 0.3) &&
+		colliders.every((c) => Math.hypot(x - c.x, z - c.z) > c.radius + radius + 0.25);
 	const free = (x: number, z: number, radius: number) =>
 		Math.hypot(x - START.x, z - START.z) > START.clear + radius &&
 		Math.abs(x) < AREA &&
 		Math.abs(z) < AREA &&
-		taken.every((t) => Math.hypot(x - t.x, z - t.z) > t.r + radius + 0.3);
+		clear(x, z, radius);
 
 	const colour = (kind: PropKind): [number, number, number] => [
 		PROPS[kind].colourful ? pick(PALETTE_HUES) : -1,
@@ -204,6 +206,8 @@ export function generateReef(seed: number): ReefLayout {
 			const dz = k ? between(-0.4, 0.4) : 0;
 			const x = g.x + dx;
 			const z = g.z + dz;
+			// Never inside a neighbouring ruin (a foot spot can sit close to the next column).
+			if (!clear(x, z, k > 0 ? 0.15 * scale : 0.05)) continue;
 			// Spots at a ruin's foot were measured at its centre; on a slope, use the local sand.
 			const y = Math.max(g.y, floorY(seed, x, z));
 			place(pick(COVER), x, y - 0.06 * scale, z, scale);
@@ -355,20 +359,18 @@ export function generateReef(seed: number): ReefLayout {
 	};
 	wreck('wreck-fishing-boat', 2.3, 2.5, 1);
 
-	// 3b. The dive boat: moored over open water a short swim from where you went in.
-	//     Its anchor line runs down to the seabed: follow it up, and do your stop on it.
+	// 3b. The dive boat, moored where you go in: you start under it, and come back to it.
+	//     Its bow points away from the city, so the anchor line runs down behind you;
+	//     follow it up at the end, and do your stop on it.
 	const mooring: Mooring = (() => {
-		for (let tries = 0; tries < 60; tries++) {
-			const a = rand() * Math.PI * 2;
-			const d = between(32, 44);
-			const x = START.x + Math.cos(a) * d;
-			const z = START.z + Math.sin(a) * d;
-			if (Math.abs(x) > AREA - 6 || Math.abs(z) > AREA - 6) continue;
-			const heading = rand() * Math.PI * 2;
+		const x = START.x + 2.5;
+		const z = START.z + 3.5;
+		for (let tries = 0; tries < 40; tries++) {
+			const heading = between(-0.9, 0.9) + (tries > 20 ? Math.PI : 0);
 			// The anchor lies ahead of the bow, the line angled down to it.
 			const ax = x + Math.sin(heading) * 9;
 			const az = z + Math.cos(heading) * 9;
-			if (!free(ax, az, 1.5)) continue;
+			if (Math.abs(ax) > AREA || Math.abs(az) > AREA || !clear(ax, az, 1.5)) continue;
 			props.push({
 				kind: 'anchor',
 				x: ax,
@@ -378,15 +380,6 @@ export function generateReef(seed: number): ReefLayout {
 				scale: 0.9,
 				hsl: [-1, 0.6, -0.05],
 				tilt: 1.2
-			});
-			props.push({
-				kind: 'anchor-chain',
-				x: ax + Math.sin(heading) * 2.2,
-				y: floorY(seed, ax, az) - 0.05,
-				z: az + Math.cos(heading) * 2.2,
-				rotY: heading + Math.PI / 2,
-				scale: 1,
-				hsl: [-1, 0.6, -0.05]
 			});
 			taken.push({ x: ax, z: az, r: 2.5 });
 			// The hull, just under the surface: you bump into it, and photos can't see through it.
@@ -400,7 +393,7 @@ export function generateReef(seed: number): ReefLayout {
 			}
 			return { x, z, heading, anchor: { x: ax, y: floorY(seed, ax, az) + 0.4, z: az } };
 		}
-		return { x: 0, z: -20, heading: 0, anchor: { x: 0, y: floorY(seed, 0, -11), z: -11 } };
+		return { x, z, heading: 0, anchor: { x, y: floorY(seed, x, z + 9) + 0.4, z: z + 9 } };
 	})();
 
 	// 3c. Neptune-grass meadows (Posidonia): the plant of Greek and Mediterranean seabeds.
