@@ -128,8 +128,16 @@ export function cityPlan(seed: number): CityPlan {
 		});
 	const collide = (x: number, y: number, z: number, radius: number) =>
 		plan.colliders.push({ x: wx(x), y, z, radius });
-	const grow = (x: number, y: number, z: number, size: [number, number]) =>
-		plan.growth.push({ x: wx(x), y, z, size });
+	/**
+	 * Coral only ever grows on the ground (sand, or the temple floor): its base must touch
+	 * something solid, so the height is taken from the spot itself, not from whatever
+	 * structure it was placed next to. (The `_y` argument is kept for readability.)
+	 */
+	const grow = (x: number, _y: number, z: number, size: [number, number]) => {
+		const gx = wx(x);
+		const y = Math.max(ground(gx, z), platformHeight(plan, gx, z));
+		plan.growth.push({ x: gx, y, z, size });
+	};
 	const footprint = (x: number, z: number, radius: number) =>
 		plan.footprints.push({ x: wx(x), z, radius });
 
@@ -146,12 +154,10 @@ export function cityPlan(seed: number): CityPlan {
 		if (r < standChance) {
 			add({ type: 'column', radius, height, breakAt: 1 }, x, base, z);
 			stackColliders(x, base, z, radius * 1.15, height + radius);
-			grow(x, base + height + radius * 1.2, z, [0.35, 0.6]);
 		} else if (r < standChance + (1 - standChance) * 0.6) {
 			const breakAt = between(0.25, 0.75);
 			add({ type: 'column', radius, height, breakAt }, x, base, z);
 			stackColliders(x, base, z, radius * 1.15, height * breakAt);
-			grow(x, base + height * breakAt + radius * 0.4, z, [0.4, 0.75]);
 			fallenDrums(x, z, radius, height * (1 - breakAt));
 		} else {
 			// Toppled: only the base remains; the shaft lies broken in drums beside it.
@@ -175,7 +181,13 @@ export function cityPlan(seed: number): CityPlan {
 			const turn = a + between(-0.4, 0.4);
 			add({ type: 'drum', radius, length: len }, dx, y - radius * 0.15, dz, -turn);
 			collide(dx, y + radius * 0.8, dz, radius * 1.1);
-			if (rand() < 0.4) grow(dx, y + radius * 1.7, dz, [0.35, 0.6]);
+			if (rand() < 0.4)
+				grow(
+					dx + Math.cos(turn + Math.PI / 2) * radius * 1.8,
+					y,
+					dz - Math.sin(turn + Math.PI / 2) * radius * 1.8,
+					[0.35, 0.6]
+				);
 			d += len + between(0.2, 0.8);
 			left -= len;
 		}
@@ -195,7 +207,7 @@ export function cityPlan(seed: number): CityPlan {
 			between(-0.2, 0.2)
 		);
 		collide(x, y + h * 0.5, z, Math.max(w, d) * 0.55);
-		if (rand() < 0.7) grow(x, y + h, z, [0.35, 0.7]);
+		if (rand() < 0.7) grow(x + Math.max(w, d) * 0.8, y, z + 0.3, [0.35, 0.7]);
 	};
 
 	// ---------------------------------------------------------------- the gate
@@ -312,7 +324,6 @@ export function cityPlan(seed: number): CityPlan {
 				const breakAt = between(0.2, 0.7);
 				add({ type: 'column', radius, height, breakAt }, cx + x, top, cz + z);
 				stackColliders(cx + x, top, cz + z, radius * 1.15, height * breakAt);
-				grow(cx + x, top + height * breakAt + 0.3, cz + z, [0.45, 0.8]);
 			}
 			grow(cx + x + 0.9, top, cz + z + 0.3, [0.4, 0.8]);
 		}
@@ -324,7 +335,6 @@ export function cityPlan(seed: number): CityPlan {
 				if (standing.has(`${sx},${za}`) && standing.has(`${sx},${zb}`) && rand() < 0.7) {
 					const y = top + height + radius * 1.35;
 					add({ type: 'beam', length: zb - za + 1.2 }, cx + sx, y, cz + (za + zb) / 2, Math.PI / 2);
-					grow(cx + sx, y + 0.55, cz + (za + zb) / 2, [0.35, 0.55]);
 				}
 			}
 		}
@@ -364,7 +374,7 @@ export function cityPlan(seed: number): CityPlan {
 			for (const sx of [-cw, cw]) collide(cx + sx, top + 0.7, cz + z, 0.65);
 		for (let x = -cw; x <= cw; x += 0.9) collide(cx + x, top + 0.7, cz - cd, 0.65);
 		for (let i = 0; i < 6; i++)
-			grow(cx + between(-cw, cw), top + 0.1, cz + between(-cd, cd), [0.5, 1]);
+			grow(cx + between(-cw + 1, cw - 1), top, cz + between(-cd + 1, cd - 1), [0.5, 1]);
 		// The fallen pediment and beams in front of the steps.
 		add(
 			{ type: 'pediment', width: halfW * 1.6, height: 2, depth: 0.8 },
@@ -389,7 +399,7 @@ export function cityPlan(seed: number): CityPlan {
 				between(-0.1, 0.1)
 			);
 			collide(x, y + 0.3, z, 0.9);
-			grow(x, y + 0.55, z, [0.4, 0.7]);
+			grow(x + 1.3, y, z + 0.5, [0.4, 0.7]);
 		}
 	}
 
@@ -414,7 +424,6 @@ export function cityPlan(seed: number): CityPlan {
 				0.45
 			);
 		collide(px, fy + 0.9, pz, 0.5);
-		grow(px + 0.4, fy + 1.6, pz, [0.35, 0.5]);
 		// Stoa remnants on two sides.
 		for (let i = 0; i < 4; i++) {
 			ruinedColumn(px - size / 2 + 1 + i * 4, pz - size / 2 - 0.5, 0.38, 4.6, 0.4);
@@ -468,13 +477,12 @@ export function cityPlan(seed: number): CityPlan {
 			base,
 			spread: Math.PI * 0.9
 		});
-		for (let i = 0; i < 10; i++) {
+		for (let i = 0; i < 8; i++) {
 			const a = Math.PI + between(-1.2, 1.2);
-			const r = inner + between(0.5, rows * 0.95);
+			const r = i % 2 ? inner - 0.9 : inner + rows * 0.95 + 1.2;
 			const x = ax + Math.cos(a) * r;
 			const z = az + Math.sin(a) * r;
-			const row = Math.floor((r - inner) / 0.95);
-			grow(x, base + (row + 1) * 0.42, z, [0.4, 0.8]);
+			grow(x, ground(wx(x), z), z, [0.4, 0.8]);
 		}
 		footprint(ax - 3, az, inner + rows);
 		plan.features.push({ x: wx(ax), z: az, radius: inner + rows * 0.95 });
@@ -521,7 +529,6 @@ export function cityPlan(seed: number): CityPlan {
 							const sz = cz + (rot ? t : 0);
 							collide(sx, ground(wx(sx), sz) + 0.5, sz, 0.55);
 						}
-						if (rand() < 0.8) grow(cx, ground(wx(cx), cz) + h * 0.55, cz, [0.35, 0.65]);
 						if (rand() < 0.6)
 							grow(
 								cx + (rot ? 0.9 : l * 0.3),
@@ -576,9 +583,11 @@ export function cityPlan(seed: number): CityPlan {
 			} else fallenBlock(x + Math.cos(a) * d, z + Math.sin(a) * d, between(0.8, 1.2));
 		}
 		collide(x, ground(wx(x), z) + 0.6, z, 1.6);
-		grow(x, ground(wx(x), z) + 0.9, z, [0.5, 0.9]);
-		grow(x + 1.2, ground(wx(x), z) + 0.4, z - 0.6, [0.5, 0.9]);
-		grow(x - 1, ground(wx(x), z) + 0.4, z + 0.8, [0.5, 0.9]);
+		for (const a of [0.4, 2.3, 4.4]) {
+			const gx = x + Math.cos(a) * 2.3;
+			const gz = z + Math.sin(a) * 2.3;
+			grow(gx, ground(wx(gx), gz), gz, [0.5, 0.9]);
+		}
 		plan.dens.push({ x: wx(x), z, radius: 1.8, tone: i % 4 });
 		footprint(x, z, 2.2);
 	});
@@ -621,7 +630,7 @@ export function cityPlan(seed: number): CityPlan {
 					between(-0.2, 0.2),
 					standing ? 0 : Math.PI / 2 - between(0, 0.3)
 				);
-				if (rand() < 0.25) grow(ax, ay + 0.35, az, [0.3, 0.55]);
+				if (rand() < 0.25) grow(ax + 0.7, ay, az + 0.3, [0.3, 0.55]);
 			}
 			footprint(sx, sz, length / 2 + 2);
 			plan.features.push({ x: wx(sx), z: sz, radius: length / 2 });

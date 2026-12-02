@@ -324,9 +324,11 @@ export function generateReef(seed: number): ReefLayout {
 					radius: beam * 0.75 * scale
 				});
 				if (rand() < 0.6) {
-					const gx = x + Math.sin(rotY) * t * scale + between(-1, 1);
-					const gz = z + Math.cos(rotY) * t * scale + between(-1, 1);
-					place(pick(COVER), gx, floorY(seed, gx, gz) + between(0.2, 1.2), gz, between(0.4, 0.8));
+					const side = (rand() < 0.5 ? -1 : 1) * (beam * scale + between(0.6, 1.4));
+					const gx = x + Math.sin(rotY) * t * scale + Math.cos(rotY) * side;
+					const gz = z + Math.cos(rotY) * t * scale - Math.sin(rotY) * side;
+					// On the sand beside the hull, never hanging off it.
+					place(pick(COVER), gx, floorY(seed, gx, gz) - 0.05, gz, between(0.4, 0.8));
 				}
 			}
 			for (let k = 0; k < 4; k++) {

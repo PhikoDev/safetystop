@@ -2,14 +2,15 @@
 
 > Shoot the reef. Watch your air. Don't skip the stop.
 
-An underwater photo-safari game for the browser. You're a diver on a small coral reef
+An underwater photo-safari game for the browser. You're a diver over a sunken Greek city
 with one cylinder of air: photograph as many animals as you can, the rare ones up close
-and centred, then surface slowly enough, with a three-minute safety stop on the way up.
+and centred, surface slowly with a three-minute safety stop on the way up, and find your
+way back to the boat.
 
 **[Play it → safetystop.phiko.dev](https://safetystop.phiko.dev)** · today's shared reef:
 [`/play?challenge=today`](https://safetystop.phiko.dev/play?challenge=today)
 
-![Swimming over a coral patch](docs/media/swim.gif)
+![Looking down the colonnaded avenue through the city gate](docs/media/hero.jpg)
 
 I'm a frontend developer and a PADI Divemaster with 500+ dives. This project combines both,
 and it's also where I learned C# and .NET properly: the backend's comments explain each
@@ -17,10 +18,10 @@ and it's also where I learned C# and .NET properly: the backend's comments expla
 
 | | |
 |---|---|
-| ![A manta ray gliding over the reef](docs/media/manta.jpg) | ![The field-guide card after photographing a green sea turtle](docs/media/photo-card.jpg) |
-| A manta appears in one or two seeded time windows per reef. | Every photo is graded (rarity × distance × framing) and gets a field-guide card. |
-| ![Coral mounds with a grouper](docs/media/reef.jpg) | ![The end-of-dive logbook with a server-verified rank](docs/media/logbook.jpg) |
-| 19 species live on the reef, each with its own behaviour. | The server replays the dive before it reaches the leaderboard. |
+| ![A ruined Greek temple on a stepped platform](docs/media/temple.jpg) | ![A day octopus and a grouper beside fallen masonry](docs/media/octopus.jpg) |
+| The temple on the high ground: modelled in code, decayed differently on every reef. | 19 species, each with its own behaviour. Rush a shy octopus and it hides. |
+| ![The dive boat seen from below through the water surface](docs/media/boat.jpg) | ![The ribs of an ancient ship among scattered amphorae](docs/media/wreck.jpg) |
+| Follow the anchor line up to the boat; the surface is shaded from the optics (Snell's window). | An ancient merchant wreck with its cargo of amphorae, and a modern one nearby. |
 
 ## What's interesting technically
 

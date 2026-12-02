@@ -1,0 +1,14 @@
+{
+	"name": "Safety Stop",
+	"short_name": "Safety Stop",
+	"description": "An underwater photo safari over a sunken Greek city. Shoot the reef, watch your air, don't skip the stop.",
+	"start_url": "/",
+	"display": "fullscreen",
+	"orientation": "landscape",
+	"background_color": "#072f42",
+	"theme_color": "#0e5a73",
+	"icons": [
+		{ "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" },
+		{ "src": "/icon-512.png", "sizes": "512x512", "type": "image/png" }
+	]
+}
