@@ -63,6 +63,7 @@ export const REJECTION_MESSAGES: Record<string, string> = {
 	photoFieldOutOfRange: 'A photo has impossible distance or framing values.',
 	photoOutsideDive: 'A photo was taken outside the dive.',
 	strobeNotRecycled: 'Photos were taken faster than the strobe recycles.',
+	tooManyPhotos: 'The log has more photos than the camera holds.',
 	unknownInstance: "A photographed creature doesn't live on this reef.",
 	speciesMismatch: 'A photographed creature was misidentified.',
 	creatureNotPresent: "A photographed creature wasn't there at that moment.",

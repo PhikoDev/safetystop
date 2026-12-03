@@ -1,6 +1,6 @@
 {
   "$comment": "Single source of truth for tunable rules. Read by web/src/lib/sim and SafetyStop.Domain. See RULES.md.",
-  "version": 5,
+  "version": 6,
   "time": {
     "gameSecondsPerRealSecond": 6,
     "sampleIntervalGameMs": 3000
@@ -31,6 +31,7 @@
   },
   "photo": {
     "recycleGameMs": 6000,
+    "maxShots": 36,
     "tooCloseCm": 100,
     "tooClosePct": 50,
     "idealMaxCm": 400,

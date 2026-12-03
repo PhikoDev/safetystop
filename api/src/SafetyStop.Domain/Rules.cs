@@ -20,6 +20,7 @@ public sealed record SurfaceRules(int SurfacedAtDepthCm);
 
 public sealed record PhotoRules(
     int RecycleGameMs,
+    int MaxShots,
     int TooCloseCm,
     int TooClosePct,
     int IdealMaxCm,

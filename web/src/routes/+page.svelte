@@ -293,8 +293,8 @@
 			<p class="kicker" style={appear(photoP, 0, 0.08)}>16 metres</p>
 			<h2 style={appear(photoP, 0.02, 0.14)}>Get close. Centre it. Don't rush.</h2>
 			<p style={appear(photoP, 0.18, 0.3)}>
-				Every photo is graded on rarity × distance × framing. Charge a school and it scatters; rush
-				a shy octopus and it hides. Fleeing animals don't count.
+				You get one roll of 36 shots. Every photo is graded on rarity × distance × framing. Charge a
+				school and it scatters; rush a shy octopus and it hides. Fleeing animals don't count.
 			</p>
 		</div>
 	</div>

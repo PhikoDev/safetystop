@@ -7,6 +7,7 @@
 	import Logbook from './Logbook.svelte';
 	import { reefLayout } from '#lib/reef/layout.ts';
 	import { BOAT_REACH_M } from '#lib/game/boat.ts';
+	import { RULES } from '#lib/sim/constants.ts';
 
 	interface Props {
 		session: DiveSession;
@@ -94,9 +95,10 @@
 			</dl>
 		{/if}
 		<p class="hint">
-			Photograph rare creatures up close and centred. Watch your air, ascend slower than 9 m/min,
-			and don't skip the stop. Give the shark room: crowd it and it bites. Then find the boat: your
-			computer points the way, and its anchor line leads you up.
+			Photograph rare creatures up close and centred: you have {RULES.photo.maxShots} shots, so choose
+			them well. Watch your air, ascend slower than 9 m/min, and don't skip the stop. Give the shark room:
+			crowd it and it bites. Then find the boat: your computer points the way, and its anchor line leads
+			you up.
 		</p>
 	</div>
 {:else if session.status === 'paused'}

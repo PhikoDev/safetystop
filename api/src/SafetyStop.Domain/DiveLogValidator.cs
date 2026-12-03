@@ -30,6 +30,7 @@ public enum ValidationCode
     PhotoFieldOutOfRange,
     PhotoOutsideDive,
     StrobeNotRecycled,
+    TooManyPhotos,
     UnknownInstance,
     SpeciesMismatch,
     CreatureNotPresent,
@@ -105,6 +106,8 @@ public static class DiveLogValidator
         for (var i = 0; i < log.Photos.Count; i++)
         {
             var codes = CheckPhoto(log.Photos[i], i > 0 ? log.Photos[i - 1] : null, final.TMs, presence);
+            // More exposures than the roll holds: reported first for that photo, as in the spec.
+            if (i >= rules.Photo.MaxShots) codes.Insert(0, ValidationCode.TooManyPhotos);
             foreach (var code in codes) errors.Add(code, i);
             photosValid &= codes.Count == 0;
         }

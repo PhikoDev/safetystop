@@ -169,6 +169,10 @@ Photos are processed in log order. A photo taken less than `photo.recycleGameMs`
 previous **accepted** photo is ignored (the strobe is recycling). Only the best photo of each
 instance counts.
 
+The camera holds `photo.maxShots` (36) exposures, like a roll of film. Every shutter press
+uses one, misses included (the client enforces this), so a dive log never holds more than
+`maxShots` photos.
+
 ## Dive score
 
 ```
@@ -197,7 +201,7 @@ The client submits a **dive log** when the dive ends:
 
 ```jsonc
 {
-  "rulesVersion": 4,              // constants.json "version" the client was built with
+  "rulesVersion": 6,              // constants.json "version" the client was built with
   "seed": 20261201,               // uint32 reef seed
   "handle": "SilentGrouper42",
   "samplesCm": [300, 312, ...],   // every depth sample, starting at t = 0
@@ -244,6 +248,7 @@ dive's final `tMs`.
 
 | Code | Rule |
 |---|---|
+| `tooManyPhotos` | the photo's index is `≥ photo.maxShots` (more exposures than the roll holds; reported first for that photo) |
 | `photoFieldOutOfRange` | `distanceCm` not in `0..validation.maxSubjectDistanceCm` or `centerOffsetPermille` not in `0..1000` |
 | `photoOutsideDive` | `tMs < 0` or `tMs > endMs` |
 | `strobeNotRecycled` | `tMs − previous.tMs < photo.recycleGameMs` (the client enforces the recycle on every shutter press, so logged photos are always far enough apart; this also rejects photos out of order) |

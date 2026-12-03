@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { DiveSession } from './session.svelte';
-import { SAMPLE_MS } from '#lib/sim/constants.ts';
+import { RULES, SAMPLE_MS } from '#lib/sim/constants.ts';
 
 /** Feeds one sample's worth of real time (0.5 s at 1:6) as 60 fps frames. */
 function advanceOneSample(s: DiveSession, depthM: number) {
@@ -75,6 +75,20 @@ describe('DiveSession photos', () => {
 		expect(s.photos[0].tMs).toBe(hit?.tMs);
 		expect(s.shots).toHaveLength(2);
 		expect(s.score.total).toBe(150);
+	});
+
+	it('holds one roll of film: every press uses a shot, and the last one empties it', () => {
+		const s = ready(new DiveSession(1));
+		s.start();
+		for (let i = 0; i < RULES.photo.maxShots; i++) {
+			expect(s.takePhoto(i % 2 ? subject : null, 'thumb'), `shot ${i + 1}`).not.toBeNull();
+			advanceOneSample(s, 10);
+			advanceOneSample(s, 10);
+		}
+		expect(s.shotsLeft).toBe(0);
+		expect(s.canShoot()).toBe(false);
+		expect(s.takePhoto(subject, 'thumb')).toBeNull();
+		expect(s.photos).toHaveLength(RULES.photo.maxShots / 2);
 	});
 
 	it('cannot shoot before the dive starts', () => {

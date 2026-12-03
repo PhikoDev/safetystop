@@ -55,6 +55,8 @@ export class DiveSession {
 	shots = $state.raw<Shot[]>([]);
 	focus = $state.raw<Focus | null>(null);
 	score = $derived(scoreDive(this.photos, this.dive));
+	/** Exposures left on the roll: every shutter press uses one, misses included. */
+	shotsLeft = $derived(RULES.photo.maxShots - this.shots.length);
 	/** A shark is inside its warning distance (HUD alert). */
 	sharkClose = $state(false);
 	/**
@@ -125,12 +127,15 @@ export class DiveSession {
 	}
 
 	/**
-	 * Strobe recycle, enforced on every shutter press (misses included), which keeps
-	 * logged photos at least `recycleGameMs` apart, as the server requires.
+	 * Strobe recycle and the roll of film, both enforced on every shutter press (misses
+	 * included): logged photos stay `recycleGameMs` apart and never exceed `maxShots`, as
+	 * the server requires.
 	 */
 	canShoot() {
 		return (
-			this.status === 'diving' && this.gameTimeMs - this.#lastShutterMs >= RULES.photo.recycleGameMs
+			this.status === 'diving' &&
+			this.shotsLeft > 0 &&
+			this.gameTimeMs - this.#lastShutterMs >= RULES.photo.recycleGameMs
 		);
 	}
 

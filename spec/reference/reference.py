@@ -287,7 +287,8 @@ def validate(log):
     done_ms = next((h["tMs"] for h in history if h["stopCompleted"]), final["tMs"])
     photos_ok = True
     for i, p in enumerate(log["photos"]):
-        codes = photo_errors(p, log["photos"][i - 1] if i > 0 else None, table, final["tMs"], bonus_ms, done_ms)
+        codes = (["tooManyPhotos"] if i >= C["photo"]["maxShots"] else []) + \
+            photo_errors(p, log["photos"][i - 1] if i > 0 else None, table, final["tMs"], bonus_ms, done_ms)
         for code in codes:
             err(code, i)
         photos_ok = photos_ok and not codes
@@ -416,6 +417,12 @@ def validation_cases():
         bottom = log["samplesCm"][:121]
         log["samplesCm"] = bottom + [1500 - trunc_div(1450 * i, 100) for i in range(1, 101)]
 
+    def roll(n):  # n resident photos, one per strobe recycle: a whole roll of film, or more
+        def edit(log):
+            log["photos"] = [photo(6000 + k * C["photo"]["recycleGameMs"], "grouper-0", "brown-marbled-grouper", 300, 100)
+                             for k in range(n)]
+        return edit
+
     def append_after_surface(log):
         log["samplesCm"] += [30, 30]
 
@@ -460,6 +467,8 @@ def validation_cases():
         case("a resident that doesn't exist on this reef", set_photo(5, instanceId="grouper-3", speciesId="brown-marbled-grouper"), reclaim=True),
         case("the shark outside its patrol windows", set_photo(5, instanceId="shark-0", speciesId="whitetip-reef-shark", tMs=306000), reclaim=True),
         case("the shark during its patrol", set_photo(5, instanceId="shark-0", speciesId="whitetip-reef-shark", tMs=shark_ms), reclaim=True),
+        case("a full roll of film is accepted", roll(C["photo"]["maxShots"]), reclaim=True),
+        case("more photos than the roll holds", roll(C["photo"]["maxShots"] + 1), reclaim=True),
         case("several tamperings are all reported",
              lambda l: (l.update(handle="Hacker99"), set_photo(4, tMs=100000)(l),
                         l["claimed"].update(score=9999, airBar=200.0)), reclaim=False),

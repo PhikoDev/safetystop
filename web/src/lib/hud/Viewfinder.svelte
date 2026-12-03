@@ -33,6 +33,9 @@
 		<span></span><span></span><span></span><span></span>
 	</div>
 	<div class="dot" class:ready={strobeReady}></div>
+	<p class="counter" class:low={session.shotsLeft <= 5} class:empty={session.shotsLeft === 0}>
+		{session.shotsLeft === 0 ? 'Roll full' : `${session.shotsLeft} shots`}
+	</p>
 	{#if label}<p class="label">{label}</p>{/if}
 </div>
 
@@ -106,6 +109,27 @@
 	}
 	.dot.ready {
 		background: var(--color);
+	}
+	/* Frame counter, like on a film camera: bottom-right of the brackets. */
+	.counter {
+		position: absolute;
+		left: calc(50% + var(--zone) / 2 + 0.6rem);
+		top: calc(50% + var(--zone) / 2 - 0.5rem);
+		margin: 0;
+		color: rgb(230 251 255 / 0.7);
+		font:
+			600 0.72rem/1 ui-monospace,
+			Menlo,
+			monospace;
+		font-variant-numeric: tabular-nums;
+		text-shadow: 0 1px 2px rgb(0 0 0 / 0.5);
+		white-space: nowrap;
+	}
+	.counter.low {
+		color: #fbbf24;
+	}
+	.counter.empty {
+		color: #f87171;
 	}
 	.label {
 		position: absolute;
