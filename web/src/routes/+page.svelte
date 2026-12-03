@@ -2,7 +2,6 @@
 	import { untrack } from 'svelte';
 	import { asset, resolve } from '$app/paths';
 	import { page } from '$app/state';
-	import { fetchLeaderboard, type LeaderboardEntry } from '#lib/api/client.ts';
 	import { todaysChallenge } from '#lib/sim/daily.ts';
 	import { SPECIES, species } from '#lib/sim/species.ts';
 	import Ocean from '#lib/landing/Ocean.svelte';
@@ -109,16 +108,8 @@
 
 	const clock = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 
-	// ---------------------------------------------------------------- live logbook
+	// ---------------------------------------------------------------- logbook
 	const today = todaysChallenge();
-	let board = $state<LeaderboardEntry[] | null>(null);
-	let boardFailed = $state(false);
-	$effect(() => {
-		void fetchLeaderboard({ challenge: today.date }, 5).then((b) => {
-			if (b) board = b.entries;
-			else boardFailed = true;
-		});
-	});
 
 	const highlights = [
 		{
@@ -168,6 +159,7 @@
 	<div class="links">
 		<a href={REPO} rel="noopener">GitHub</a>
 		<a href={PORTFOLIO}>phiko.dev</a>
+		<a href={resolve('/leaderboard/[[view]]', {})}>Leaderboard</a>
 		<a class="pill" href={resolve('/play')}>Dive</a>
 	</div>
 </nav>
@@ -447,24 +439,10 @@
 			<h2>Today's reef</h2>
 			<p class="sub">Daily challenge · {today.date} · the same reef for everyone</p>
 		</div>
-		{#if board && board.length}
-			<ol>
-				{#each board as entry (entry.diveId)}
-					<li>
-						<span class="rank">{entry.rank}</span>
-						<span class="name">{entry.handle}</span>
-						<span class="pts">{entry.score}</span>
-					</li>
-				{/each}
-			</ol>
-		{:else if board}
-			<p class="empty">No one has logged a dive on today's reef yet. Be the first.</p>
-		{:else if boardFailed}
-			<p class="empty">The leaderboard is resting at the surface right now.</p>
-		{:else}
-			<p class="empty">Loading the logbook…</p>
-		{/if}
-		<a class="button primary" href={resolve('/play')}>Dive it</a>
+		<div class="actions">
+			<a class="button" href={resolve('/leaderboard/[[view]]', {})}>See the leaderboard</a>
+			<a class="button primary" href={resolve('/play')}>Dive it</a>
+		</div>
 	</section>
 
 	<section class="about">
@@ -1122,7 +1100,7 @@
 	}
 	.board {
 		display: grid;
-		grid-template-columns: 1fr minmax(16rem, 26rem) auto;
+		grid-template-columns: 1fr auto;
 		align-items: center;
 		gap: 1.5rem;
 		padding: clamp(1.25rem, 3vw, 2rem);
@@ -1137,34 +1115,6 @@
 		margin-top: 0.3rem;
 		color: rgb(230 251 255 / 0.6);
 		font-size: 0.9rem;
-	}
-	.board ol {
-		list-style: none;
-		margin: 0;
-		padding: 0;
-		display: grid;
-		gap: 0.25rem;
-		font-variant-numeric: tabular-nums;
-	}
-	.board li {
-		display: grid;
-		grid-template-columns: 1.75rem 1fr auto;
-		padding: 0.35rem 0.6rem;
-		border-radius: 8px;
-		background: rgb(4 28 40 / 0.5);
-	}
-	.rank {
-		opacity: 0.6;
-	}
-	.name {
-		font-family: ui-monospace, Menlo, monospace;
-	}
-	.pts {
-		color: #8fe9dc;
-		font-weight: 600;
-	}
-	.empty {
-		color: rgb(230 251 255 / 0.7);
 	}
 	.about {
 		display: grid;

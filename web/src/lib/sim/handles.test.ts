@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { generateHandle, isValidHandle } from './handles';
+import {
+	ADJECTIVES,
+	ANIMALS,
+	formatHandle,
+	generateHandle,
+	isValidHandle,
+	parseHandle
+} from './handles';
 import { mulberry32 } from './prng';
 import { loadFixture } from './test-fixtures';
 
@@ -20,6 +27,15 @@ describe('diver handles', () => {
 		'rejects %s',
 		(h) => expect(isValidHandle(h)).toBe(false)
 	);
+
+	it('builds a valid handle from any pick of the word lists', () => {
+		for (const adjective of ADJECTIVES)
+			for (const animal of ANIMALS)
+				for (const number of [10, 55, 99]) {
+					const handle = formatHandle({ adjective, animal, number });
+					expect(parseHandle(handle), handle).toEqual({ adjective, animal, number });
+				}
+	});
 
 	it('agrees with the server on every handle in the validation fixtures', () => {
 		const { cases } = loadFixture<{

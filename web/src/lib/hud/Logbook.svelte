@@ -1,15 +1,10 @@
 <script lang="ts">
-	import {
-		fetchLeaderboard,
-		submitDive,
-		type DiveAccepted,
-		type Leaderboard,
-		type ValidationError
-	} from '#lib/api/client.ts';
+	import { resolve } from '$app/paths';
+	import { submitDive, type DiveAccepted, type ValidationError } from '#lib/api/client.ts';
 	import { loadHandle, saveHandle } from '#lib/game/handle.ts';
 	import type { DiveSession } from '#lib/game/session.svelte.ts';
 	import { buildDiveLog, REJECTION_MESSAGES } from '#lib/sim/divelog.ts';
-	import { generateHandle } from '#lib/sim/handles.ts';
+	import HandlePicker from './HandlePicker.svelte';
 
 	interface Props {
 		session: DiveSession;
@@ -23,10 +18,9 @@
 	let status = $state<Status>('idle');
 	let accepted = $state.raw<DiveAccepted | null>(null);
 	let errors = $state.raw<ValidationError[]>([]);
-	let board = $state.raw<Leaderboard | null>(null);
 
-	function reroll() {
-		handle = generateHandle();
+	function rename(next: string) {
+		handle = next;
 		saveHandle(handle);
 	}
 
@@ -47,7 +41,6 @@
 		if (result.kind === 'accepted') {
 			accepted = result.dive;
 			status = 'accepted';
-			board = await fetchLeaderboard({ seed: session.seed, challenge: session.challenge });
 		} else if (result.kind === 'rejected') {
 			errors = result.errors;
 			status = 'rejected';
@@ -69,24 +62,23 @@
 				? "today's reef"
 				: 'this reef'}
 		</p>
-		{#if board?.entries.length}
-			<ol class="board">
-				{#each board.entries as entry (entry.diveId)}
-					<li class:me={entry.handle === handle}>
-						<span class="rank">{entry.rank}</span>
-						<span class="name">{entry.handle}</span>
-						<span class="pts">{entry.score}</span>
-					</li>
-				{/each}
-			</ol>
-		{/if}
+		<p class="logged">Logged as <b>{handle}</b></p>
+		<!-- A new tab, so the dive's results stay here (and it works inside an embed). -->
+		<a
+			class="link"
+			href={session.challenge
+				? resolve('/leaderboard/[[view]]', {})
+				: resolve('/leaderboard/[[view]]', { view: 'all' })}
+			target="_blank"
+			rel="noopener"
+		>
+			See the leaderboard ↗
+		</a>
 	{:else}
-		<p class="who">
-			Logging as <b>{handle}</b>
-			<button type="button" class="link" onclick={reroll} disabled={status === 'sending'}>
-				new name
-			</button>
-		</p>
+		<div class="who">
+			<span>Your diver name</span>
+			<HandlePicker {handle} disabled={status === 'sending'} onchange={rename} />
+		</div>
 		<button type="button" class="submit" onclick={submit} disabled={status === 'sending'}>
 			{status === 'sending' ? 'Checking your dive log…' : 'Submit to the leaderboard'}
 		</button>
@@ -119,7 +111,16 @@
 	p {
 		margin: 0;
 	}
-	.who b {
+	.who {
+		display: grid;
+		justify-items: center;
+		gap: 0.3rem;
+	}
+	.who > span {
+		font-size: 0.8rem;
+		opacity: 0.7;
+	}
+	.logged b {
 		font-family: ui-monospace, Menlo, monospace;
 	}
 	button {
@@ -131,12 +132,7 @@
 		opacity: 0.6;
 	}
 	.link {
-		margin-left: 0.4rem;
-		padding: 0;
-		border: 0;
-		background: none;
 		color: #5eead4;
-		text-decoration: underline;
 	}
 	.submit {
 		padding: 0.55rem 1.2rem;
@@ -156,33 +152,5 @@
 	.verdict ul {
 		margin: 0.3rem 0 0;
 		padding-left: 1.1rem;
-	}
-	.board {
-		display: grid;
-		gap: 0.15rem;
-		width: 100%;
-		margin: 0.25rem 0 0;
-		padding: 0;
-		list-style: none;
-		font-variant-numeric: tabular-nums;
-	}
-	.board li {
-		display: grid;
-		grid-template-columns: 2rem 1fr auto;
-		padding: 0.2rem 0.5rem;
-		border-radius: 6px;
-		text-align: left;
-	}
-	.board li.me {
-		background: rgb(94 234 212 / 0.18);
-	}
-	.rank {
-		opacity: 0.6;
-	}
-	.name {
-		font-family: ui-monospace, Menlo, monospace;
-	}
-	.pts {
-		color: #5eead4;
 	}
 </style>

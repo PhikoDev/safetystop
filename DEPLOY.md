@@ -90,5 +90,5 @@ Messages: `safetystop:ready` `{ seed, challenge }` and `safetystop:ended`
 
 - [ ] `https://api.safetystop.phiko.dev/health/ready` → `Healthy`
 - [ ] `https://api.safetystop.phiko.dev/species` lists 19 species
-- [ ] Play a dive on https://safetystop.phiko.dev/play, submit it, see the board
+- [ ] Play a dive on https://safetystop.phiko.dev/play, submit it, see it on https://safetystop.phiko.dev/leaderboard
 - [ ] Embed works from phiko.dev, and is refused from any other site

@@ -7,15 +7,21 @@ const KEY = 'safetystop.handle';
  * embed in a third-party iframe with storage blocked); then it's just per page load.
  */
 export function loadHandle(): string {
-	try {
-		const stored = localStorage.getItem(KEY);
-		if (stored && isValidHandle(stored)) return stored;
-	} catch {
-		// storage blocked: fall through to a fresh handle
-	}
+	const stored = storedHandle();
+	if (stored) return stored;
 	const handle = generateHandle();
 	saveHandle(handle);
 	return handle;
+}
+
+/** The handle this browser has used before, if any (without making one up). */
+export function storedHandle(): string | null {
+	try {
+		const stored = localStorage.getItem(KEY);
+		return stored && isValidHandle(stored) ? stored : null;
+	} catch {
+		return null; // storage blocked
+	}
 }
 
 export function saveHandle(handle: string) {
