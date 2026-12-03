@@ -1,6 +1,6 @@
 {
   "$comment": "Single source of truth for tunable rules. Read by web/src/lib/sim and SafetyStop.Domain. See RULES.md.",
-  "version": 6,
+  "version": 7,
   "time": {
     "gameSecondsPerRealSecond": 6,
     "sampleIntervalGameMs": 3000
@@ -46,7 +46,10 @@
     "ascentViolationPenalty": 50,
     "stopCompletedBonus": 50,
     "stopSkippedPenalty": 100,
-    "outOfAirDivisor": 2
+    "outOfAirDivisor": 2,
+    "logbookCompleteBonus": 150,
+    "speedParGameMs": 2700000,
+    "speedBonusPerGameMinute": 10
   },
   "spawns": {
     "seedXor": 1540483477,

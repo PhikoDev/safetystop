@@ -31,7 +31,14 @@ public sealed record PhotoRules(
     int GoodFramingPct,
     int PoorFramingPct);
 
-public sealed record ScoreRules(int AscentViolationPenalty, int StopCompletedBonus, int StopSkippedPenalty, int OutOfAirDivisor);
+public sealed record ScoreRules(
+    int AscentViolationPenalty,
+    int StopCompletedBonus,
+    int StopSkippedPenalty,
+    int OutOfAirDivisor,
+    int LogbookCompleteBonus,
+    int SpeedParGameMs,
+    int SpeedBonusPerGameMinute);
 
 /// <summary>A reef regular: <c>{Prefix}-0</c> … <c>{Prefix}-{Count-1}</c>, always present.</summary>
 public sealed record ResidentRule(string Prefix, string SpeciesId, int Count);

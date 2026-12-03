@@ -6,10 +6,11 @@ namespace SafetyStop.Tests.Domain;
 public class ScoringTests
 {
     /// <summary>The fixture's dive outcome; declaring the interface makes it scoreable.</summary>
-    public sealed record Outcome(EndReason? EndReason, int AscentViolations, bool StopRequired, bool StopCompleted)
+    public sealed record Outcome(EndReason? EndReason, int AscentViolations, bool StopRequired, bool StopCompleted, int TMs)
         : IDiveOutcome;
 
-    public sealed record ScoringCase(string Name, IReadOnlyList<PhotoEvent> Photos, Outcome Dive, ScoreBreakdown Expect);
+    public sealed record ScoringCase(
+        string Name, IReadOnlyList<PhotoEvent> Photos, Outcome Dive, IReadOnlyList<string> ReefSpecies, ScoreBreakdown Expect);
 
     public sealed record ScoringFixture(IReadOnlyList<ScoringCase> Cases);
 
@@ -23,7 +24,7 @@ public class ScoringTests
     {
         var c = Fixture.Cases.Single(x => x.Name == name);
 
-        var actual = Scoring.ScoreDive(c.Photos, c.Dive);
+        var actual = Scoring.ScoreDive(c.Photos, c.Dive, c.ReefSpecies);
 
         // Deep structural comparison (lists included), like Vitest's toEqual.
         Assert.Equivalent(c.Expect, actual, strict: true);

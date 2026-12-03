@@ -181,13 +181,25 @@ ascentPenalty   = score.ascentViolationPenalty × ascentViolations
 stopAdjustment  = endReason = surfaced and stopCompleted        → +stopCompletedBonus
                   endReason = surfaced and stopRequired (skipped) → −stopSkippedPenalty
                   otherwise                                      → 0
-subtotal        = max(0, photoTotal − ascentPenalty + stopAdjustment)
+logbookBonus    = endReason = surfaced and not stopSkipped and logbookComplete
+                    → logbookCompleteBonus
+                      + speedBonusPerGameMinute × max(0, trunc((speedParGameMs − tMs) / 60000))
+                  otherwise → 0
+subtotal        = max(0, photoTotal − ascentPenalty + stopAdjustment + logbookBonus)
 total           = endReason = outOfAir ? trunc(subtotal / outOfAirDivisor) : subtotal
 outOfAirPenalty = subtotal − total
 ```
 
+**The reef's logbook.** `reefSpecies(seed)` is the distinct `speciesId`s of the seed's spawn
+table, in table order. The logbook is complete when every one of them has an **accepted**
+photo worth more than 0 points. Completing it and surfacing (without skipping a required
+stop) earns `logbookCompleteBonus`, plus `speedBonusPerGameMinute` for every whole game
+minute left before `speedParGameMs`, measured at the final `tMs`: find everything, then
+come up early.
+
 While the dive is still running (`endReason = null`) the same formula gives the live score.
-Fixture: `fixtures/scoring/cases.json`.
+Fixture: `fixtures/scoring/cases.json`. Each case gives the `dive` outcome (with `tMs`) and the
+`reefSpecies` list it is scored against.
 
 ## Diver handles
 
@@ -201,7 +213,7 @@ The client submits a **dive log** when the dive ends:
 
 ```jsonc
 {
-  "rulesVersion": 6,              // constants.json "version" the client was built with
+  "rulesVersion": 7,              // constants.json "version" the client was built with
   "seed": 20261201,               // uint32 reef seed
   "handle": "SilentGrouper42",
   "samplesCm": [300, 312, ...],   // every depth sample, starting at t = 0

@@ -60,7 +60,7 @@ public sealed class Dive
 /// How the score came together. Mapped as an EF *complex type*: no table or key of its
 /// own, its properties become columns of <c>dives</c> (score_details_photo_total, ...).
 /// </summary>
-public sealed record ScoreDetails(int PhotoTotal, int AscentPenalty, int StopAdjustment, int OutOfAirPenalty);
+public sealed record ScoreDetails(int PhotoTotal, int AscentPenalty, int StopAdjustment, int OutOfAirPenalty, int LogbookBonus = 0);
 
 public sealed class DivePhoto
 {

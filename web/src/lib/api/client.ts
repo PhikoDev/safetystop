@@ -15,6 +15,7 @@ export interface ScoreDetails {
 	photoTotal: number;
 	ascentPenalty: number;
 	stopAdjustment: number;
+	logbookBonus: number;
 	outOfAirPenalty: number;
 }
 

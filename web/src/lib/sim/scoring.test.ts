@@ -1,17 +1,23 @@
 import { describe, expect, it } from 'vitest';
 import { scoreDive, type DiveOutcome, type PhotoEvent, type ScoreBreakdown } from './scoring';
-import { spawnTable, type SpawnEntry } from './spawns';
+import { reefSpecies, spawnTable, type SpawnEntry } from './spawns';
 import { SPECIES } from './species';
 import { RULES } from './constants';
 import { loadFixture } from './test-fixtures';
 
 describe('scoring (spec/fixtures/scoring)', () => {
 	const { cases } = loadFixture<{
-		cases: { name: string; photos: PhotoEvent[]; dive: DiveOutcome; expect: ScoreBreakdown }[];
+		cases: {
+			name: string;
+			photos: PhotoEvent[];
+			dive: DiveOutcome;
+			reefSpecies: string[];
+			expect: ScoreBreakdown;
+		}[];
 	}>('scoring/cases.json');
 
-	it.each(cases)('$name', ({ photos, dive, expect: expected }) => {
-		expect(scoreDive(photos, dive)).toEqual(expected);
+	it.each(cases)('$name', ({ photos, dive, reefSpecies, expect: expected }) => {
+		expect(scoreDive(photos, dive, reefSpecies)).toEqual(expected);
 	});
 });
 
@@ -22,6 +28,16 @@ describe('spawn table (spec/fixtures/spawns)', () => {
 
 	it.each(cases)('seed $seed', ({ seed, table }) => {
 		expect(spawnTable(seed)).toEqual(table);
+	});
+});
+
+describe('reef logbook', () => {
+	it('lists each species on the reef once, in spawn-table order', () => {
+		const table = spawnTable(20261201);
+		const reef = reefSpecies(20261201);
+		expect(new Set(reef).size).toBe(reef.length);
+		expect(reef[0]).toBe(table[0].speciesId);
+		expect(new Set(table.map((e) => e.speciesId))).toEqual(new Set(reef));
 	});
 });
 

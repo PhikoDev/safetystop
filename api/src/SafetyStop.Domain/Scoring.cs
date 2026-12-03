@@ -20,6 +20,7 @@ public sealed record ScoreBreakdown(
     int PhotoTotal,
     int AscentPenalty,
     int StopAdjustment,
+    int LogbookBonus,
     int OutOfAirPenalty,
     int Total);
 
@@ -54,11 +55,13 @@ public static class Scoring
         return new PhotoGrade(points, distancePct, framingPct);
     }
 
-    public static ScoreBreakdown ScoreDive(IEnumerable<PhotoEvent> photos, IDiveOutcome dive)
+    /// <param name="reef">The reef's logbook (<see cref="SpawnTable.ReefSpecies"/>): the species that count toward the logbook bonus.</param>
+    public static ScoreBreakdown ScoreDive(IEnumerable<PhotoEvent> photos, IDiveOutcome dive, IReadOnlyList<string> reef)
     {
         var sc = Rules.Current.Score;
         var perPhoto = new List<PhotoResult>();
         var best = new Dictionary<string, int>();
+        var logged = new HashSet<string>(); // ≈ TS Set<string>
         int? lastAcceptedT = null;
 
         foreach (var e in photos)
@@ -69,6 +72,7 @@ public static class Scoring
             if (!accepted) continue;
             lastAcceptedT = e.TMs;
             best[e.InstanceId] = Math.Max(best.GetValueOrDefault(e.InstanceId), points);
+            if (points > 0) logged.Add(e.SpeciesId);
         }
 
         int photoTotal = best.Values.Sum();
@@ -79,9 +83,14 @@ public static class Scoring
             (EndReason.Surfaced, false, true) => -sc.StopSkippedPenalty,
             _ => 0,
         };
-        int subtotal = Math.Max(0, photoTotal - ascentPenalty + stopAdjustment);
+        bool skipped = dive.StopRequired && !dive.StopCompleted;
+        int logbookBonus = dive.EndReason == EndReason.Surfaced && !skipped && reef.All(logged.Contains)
+            // Integer division truncates toward zero like Math.trunc; Math.Max floors it at 0.
+            ? sc.LogbookCompleteBonus + sc.SpeedBonusPerGameMinute * Math.Max(0, (sc.SpeedParGameMs - dive.TMs) / 60000)
+            : 0;
+        int subtotal = Math.Max(0, photoTotal - ascentPenalty + stopAdjustment + logbookBonus);
         int total = dive.EndReason == EndReason.OutOfAir ? subtotal / sc.OutOfAirDivisor : subtotal;
 
-        return new ScoreBreakdown(perPhoto, photoTotal, ascentPenalty, stopAdjustment, subtotal - total, total);
+        return new ScoreBreakdown(perPhoto, photoTotal, ascentPenalty, stopAdjustment, logbookBonus, subtotal - total, total);
     }
 }

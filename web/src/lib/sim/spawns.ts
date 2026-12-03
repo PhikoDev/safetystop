@@ -54,3 +54,8 @@ export function spawnTable(seed: number): SpawnEntry[] {
 	table.push({ id: 'shark-0', speciesId: 'whitetip-reef-shark', windows: sharkWindows });
 	return table;
 }
+
+/** The reef's logbook: distinct species of the seed's spawn table, in table order. */
+export function reefSpecies(seed: number): string[] {
+	return [...new Set(spawnTable(seed).map((e) => e.speciesId))];
+}

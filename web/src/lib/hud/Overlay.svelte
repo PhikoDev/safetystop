@@ -43,6 +43,10 @@
 		return [...best.values()].sort((a, b) => b.grade.points - a.grade.points);
 	});
 	const signed = (n: number) => (n > 0 ? `+${n}` : `${n}`);
+	const minutesEarly = $derived(
+		Math.max(0, Math.trunc((RULES.score.speedParGameMs - dive.tMs) / 60000))
+	);
+	const missing = $derived(session.reef.filter((s) => !session.logged.includes(s)).length);
 
 	// Where the diver came up, relative to the boat (read once the dive has ended).
 	const surfacedFromBoat = $derived.by(() => {
@@ -98,7 +102,7 @@
 			Photograph rare creatures up close and centred: you have {RULES.photo.maxShots} shots, so choose
 			them well. Watch your air, ascend slower than 9 m/min, and don't skip the stop. Give the shark room:
 			crowd it and it bites. Then find the boat: your computer points the way, and its anchor line leads
-			you up.
+			you up. Photograph every species on the reef and surface early for a big bonus.
 		</p>
 	</div>
 {:else if session.status === 'paused'}
@@ -127,6 +131,13 @@
 			</p>
 		{/if}
 		<p class="final"><span>{session.bitten ? 0 : score.total}</span> points</p>
+		{#if !session.bitten && !score.logbookBonus && dive.endReason === 'surfaced'}
+			<p class="hint">
+				{missing
+					? `${missing} of ${session.reef.length} species on this reef still missing from your logbook. Photograph them all and surface early for a bonus.`
+					: 'Full logbook! Complete the safety stop next time to earn the logbook bonus.'}
+			</p>
+		{/if}
 		{#if !session.bitten}
 			<dl class="summary">
 				<dt>Photos</dt>
@@ -140,6 +151,10 @@
 					<dd class:bad={score.stopAdjustment < 0} class:good={score.stopAdjustment > 0}>
 						{signed(score.stopAdjustment)}
 					</dd>
+				{/if}
+				{#if score.logbookBonus}
+					<dt>Full logbook · {minutesEarly} min early</dt>
+					<dd class="good">+{score.logbookBonus}</dd>
 				{/if}
 				{#if score.outOfAirPenalty}
 					<dt>Out of air (½)</dt>

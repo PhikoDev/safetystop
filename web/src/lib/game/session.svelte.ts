@@ -2,6 +2,7 @@ import { Vector3 } from 'three';
 import { createDive, inStopBand, step, type DiveState } from '#lib/sim/dive.ts';
 import { GAME_MS_PER_REAL_MS, RULES, SAMPLE_MS } from '#lib/sim/constants.ts';
 import { gradePhoto, scoreDive, type PhotoEvent, type PhotoGrade } from '#lib/sim/scoring.ts';
+import { reefSpecies } from '#lib/sim/spawns.ts';
 
 export type SessionStatus = 'ready' | 'diving' | 'paused' | 'ended';
 
@@ -54,7 +55,14 @@ export class DiveSession {
 	photos = $state.raw<PhotoEvent[]>([]);
 	shots = $state.raw<Shot[]>([]);
 	focus = $state.raw<Focus | null>(null);
-	score = $derived(scoreDive(this.photos, this.dive));
+	/** The reef's logbook: every species here, for the logbook bonus. */
+	get reef(): readonly string[] {
+		return (this.#reef ??= reefSpecies(this.seed));
+	}
+	#reef: readonly string[] | undefined;
+	score = $derived(scoreDive(this.photos, this.dive, this.reef));
+	/** Species with a photo that scores: the logbook so far. */
+	logged = $derived(this.photos.filter((p) => gradePhoto(p).points > 0).map((p) => p.speciesId));
 	/** Exposures left on the roll: every shutter press uses one, misses included. */
 	shotsLeft = $derived(RULES.photo.maxShots - this.shots.length);
 	/** A shark is inside its warning distance (HUD alert). */

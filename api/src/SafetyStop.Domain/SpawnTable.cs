@@ -16,6 +16,10 @@ public sealed record SpawnEntry(
 /// <summary>Port of web/src/lib/sim/spawns.ts (spec/RULES.md § Spawn table).</summary>
 public static class SpawnTable
 {
+    /// <summary>The reef's logbook: distinct species of the seed's spawn table, in table order.</summary>
+    public static IReadOnlyList<string> ReefSpecies(uint seed) =>
+        [.. For(seed).Select(e => e.SpeciesId).Distinct()]; // Distinct keeps first-seen order
+
     public static IReadOnlyList<SpawnEntry> For(uint seed)
     {
         var sp = Rules.Current.Spawns;

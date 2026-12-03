@@ -165,9 +165,18 @@ def photo_points(e) -> int:
     return trunc_div(SPECIES[e["speciesId"]]["points"] * dist * frame, 10000)
 
 
-def score_dive(photos, dive):
+def reef_species(seed: int):
+    """Distinct species of the seed's spawn table, in table order: the reef's logbook."""
+    out = []
+    for e in spawn_table(seed):
+        if e["speciesId"] not in out:
+            out.append(e["speciesId"])
+    return out
+
+
+def score_dive(photos, dive, reef):
     sc = C["score"]
-    per_photo, best, last_t = [], {}, None
+    per_photo, best, last_t, logged = [], {}, None, set()
     for e in photos:
         accepted = last_t is None or e["tMs"] - last_t >= C["photo"]["recycleGameMs"]
         pts = photo_points(e)
@@ -175,6 +184,8 @@ def score_dive(photos, dive):
         if accepted:
             last_t = e["tMs"]
             best[e["instanceId"]] = max(best.get(e["instanceId"], 0), pts)
+            if pts > 0:
+                logged.add(e["speciesId"])
     photo_total = sum(best.values())
     ascent_penalty = sc["ascentViolationPenalty"] * dive["ascentViolations"]
     if dive["endReason"] == "surfaced" and dive["stopCompleted"]:
@@ -183,10 +194,17 @@ def score_dive(photos, dive):
         stop_adj = -sc["stopSkippedPenalty"]
     else:
         stop_adj = 0
-    subtotal = max(0, photo_total - ascent_penalty + stop_adj)
+    skipped = dive["stopRequired"] and not dive["stopCompleted"]
+    if dive["endReason"] == "surfaced" and not skipped and all(s in logged for s in reef):
+        minutes_early = max(0, trunc_div(sc["speedParGameMs"] - dive["tMs"], 60000))
+        logbook_bonus = sc["logbookCompleteBonus"] + sc["speedBonusPerGameMinute"] * minutes_early
+    else:
+        logbook_bonus = 0
+    subtotal = max(0, photo_total - ascent_penalty + stop_adj + logbook_bonus)
     total = trunc_div(subtotal, sc["outOfAirDivisor"]) if dive["endReason"] == "outOfAir" else subtotal
     return {"photos": per_photo, "photoTotal": photo_total, "ascentPenalty": ascent_penalty,
-            "stopAdjustment": stop_adj, "outOfAirPenalty": subtotal - total, "total": total}
+            "stopAdjustment": stop_adj, "logbookBonus": logbook_bonus, "outOfAirPenalty": subtotal - total,
+            "total": total}
 
 
 # ---------------------------------------------------------------- Handles + validation
@@ -303,7 +321,7 @@ def validate(log):
         err("endReasonMismatch")
     total = None
     if photos_ok:
-        total = score_dive(log["photos"], final)["total"]
+        total = score_dive(log["photos"], final, reef_species(log["seed"]))["total"]
         if c["score"] != total:
             err("scoreMismatch")
     return {"errors": errors, "total": total}
@@ -362,6 +380,39 @@ SCORING_CASES = [
          dive={"endReason": "outOfAir", "ascentViolations": 0, "stopRequired": True, "stopCompleted": False}),
 ]
 
+# The logbook bonus (RULES.md § Dive score), on a two-species reef so cases stay short.
+SMALL_REEF = ["reef-manta-ray", "day-octopus"]
+BOTH = [photo(0, "manta-0", "reef-manta-ray", 300, 0), photo(6000, "octopus-0", "day-octopus", 300, 0)]
+PAR = C["score"]["speedParGameMs"]
+SCORING_CASES += [
+    dict(name="a complete logbook, surfaced 25 minutes early, earns the speed bonus",
+         photos=BOTH, reefSpecies=SMALL_REEF, dive={**SURFACED_OK, "tMs": PAR - 25 * 60000}),
+    dict(name="partial minutes before the par don't count",
+         photos=BOTH, reefSpecies=SMALL_REEF, dive={**SURFACED_OK, "tMs": PAR - 59999}),
+    dict(name="a complete logbook after the par earns only the flat bonus",
+         photos=BOTH, reefSpecies=SMALL_REEF, dive={**SURFACED_OK, "tMs": PAR + 600000}),
+    dict(name="a photo worth nothing doesn't log the species",
+         photos=[BOTH[0], photo(6000, "octopus-0", "day-octopus", 900, 0)], reefSpecies=SMALL_REEF,
+         dive={**SURFACED_OK, "tMs": 600000}),
+    dict(name="a photo the strobe ignored doesn't log the species",
+         photos=[BOTH[0], photo(5999, "octopus-0", "day-octopus", 300, 0)], reefSpecies=SMALL_REEF,
+         dive={**SURFACED_OK, "tMs": 600000}),
+    dict(name="skipping the stop forfeits the logbook bonus",
+         photos=BOTH, reefSpecies=SMALL_REEF,
+         dive={"endReason": "surfaced", "ascentViolations": 0, "stopRequired": True, "stopCompleted": False, "tMs": 600000}),
+    dict(name="no stop needed on a shallow dive: the bonus still counts",
+         photos=BOTH, reefSpecies=SMALL_REEF,
+         dive={"endReason": "surfaced", "ascentViolations": 0, "stopRequired": False, "stopCompleted": False, "tMs": 600000}),
+    dict(name="running out of air forfeits the logbook bonus",
+         photos=BOTH, reefSpecies=SMALL_REEF,
+         dive={"endReason": "outOfAir", "ascentViolations": 0, "stopRequired": True, "stopCompleted": False, "tMs": 600000}),
+]
+# Every case is scored against a reef and needs the dive's end time; older cases use reef
+# 20261201 (never complete with these few photos) and a 20-minute dive.
+for _c in SCORING_CASES:
+    _c.setdefault("reefSpecies", None)
+    _c["dive"] = {"tMs": 1200000, **_c["dive"]}
+
 SPAWN_SEEDS = [0, 1, 42, 20261201, 20261202, 4294967295]
 
 
@@ -392,7 +443,7 @@ def validation_cases():
 
     def claims(samples_, photos_):
         final = run_dive(samples_, C["air"]["startBar"])
-        return {"score": score_dive(photos_, final)["total"], "ascentViolations": final["ascentViolations"],
+        return {"score": score_dive(photos_, final, reef_species(seed))["total"], "ascentViolations": final["ascentViolations"],
                 "airBar": final["airBar"], "endReason": final["endReason"]}
 
     base = {"rulesVersion": C["version"], "seed": seed, "handle": "SilentGrouper42",
@@ -422,6 +473,31 @@ def validation_cases():
             log["photos"] = [photo(6000 + k * C["photo"]["recycleGameMs"], "grouper-0", "brown-marbled-grouper", 300, 100)
                              for k in range(n)]
         return edit
+
+    def full_logbook(log):
+        """One good photo of every species on the reef, each while it is actually there."""
+        recycle = C["photo"]["recycleGameMs"]
+        fixed = {}  # instance -> time, for creatures with windows or the stop-only eagle ray
+        table = spawn_table(seed)
+        for e in table:
+            if "windows" in e:
+                fixed[e["id"]] = e["windows"][0][0] + 60000
+            elif e.get("safetyStopOnly"):
+                fixed[e["id"]] = bonus_ms + 30000
+        firsts = {}
+        for e in table:
+            firsts.setdefault(e["speciesId"], e)
+        shots, t = [], 6000
+        for sp_id, e in firsts.items():
+            if e["id"] in fixed:
+                shots.append((fixed[e["id"]], e))
+                continue
+            while any(abs(t - ft) < recycle for ft in fixed.values()):
+                t += recycle
+            shots.append((t, e))
+            t += recycle
+        shots.sort(key=lambda x: x[0])
+        log["photos"] = [photo(tm, e["id"], e["speciesId"], 300, 50) for tm, e in shots]
 
     def append_after_surface(log):
         log["samplesCm"] += [30, 30]
@@ -469,6 +545,7 @@ def validation_cases():
         case("the shark during its patrol", set_photo(5, instanceId="shark-0", speciesId="whitetip-reef-shark", tMs=shark_ms), reclaim=True),
         case("a full roll of film is accepted", roll(C["photo"]["maxShots"]), reclaim=True),
         case("more photos than the roll holds", roll(C["photo"]["maxShots"] + 1), reclaim=True),
+        case("a complete logbook earns the logbook and speed bonus", full_logbook, reclaim=True),
         case("several tamperings are all reported",
              lambda l: (l.update(handle="Hacker99"), set_photo(4, tMs=100000)(l),
                         l["claimed"].update(score=9999, airBar=200.0)), reclaim=False),
@@ -495,9 +572,12 @@ def build():
         "description": "Spawn tables per seed (RULES.md § Spawn table), generated by spec/reference/reference.py.",
         "cases": [{"seed": s, "table": spawn_table(s)} for s in SPAWN_SEEDS],
     }
+    for c in SCORING_CASES:
+        if c["reefSpecies"] is None:
+            c["reefSpecies"] = reef_species(20261201)
     files["scoring/cases.json"] = {
         "description": "Photo and dive scoring (RULES.md § Photo scoring, § Dive score), generated by spec/reference/reference.py.",
-        "cases": [{**c, "expect": score_dive(c["photos"], c["dive"])} for c in SCORING_CASES],
+        "cases": [{**c, "expect": score_dive(c["photos"], c["dive"], c["reefSpecies"])} for c in SCORING_CASES],
     }
     files["daily/seeds.json"] = {
         "description": "Daily challenge seeds (RULES.md § Daily challenge), generated by spec/reference/reference.py.",

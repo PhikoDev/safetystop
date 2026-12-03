@@ -9,7 +9,7 @@ public class SpecTests
     public void Rules_load_from_the_embedded_constants()
     {
         var rules = Rules.Current;
-        Assert.Equal(6, rules.Version);
+        Assert.Equal(7, rules.Version);
         Assert.Equal(36, rules.Photo.MaxShots);
         Assert.Equal(3000, rules.Time.SampleIntervalGameMs);
         Assert.Equal(["bluestripe-snapper", "blue-green-chromis", "bigeye-trevally"], rules.Spawns.SchoolSpecies);

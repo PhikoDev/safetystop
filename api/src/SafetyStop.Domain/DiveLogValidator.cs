@@ -121,7 +121,7 @@ public static class DiveLogValidator
         ScoreBreakdown? score = null;
         if (photosValid)
         {
-            score = Scoring.ScoreDive(log.Photos, final);
+            score = Scoring.ScoreDive(log.Photos, final, SpawnTable.ReefSpecies(log.Seed));
             if (claimed.Score != score.Total) errors.Add(ValidationCode.ScoreMismatch);
         }
 

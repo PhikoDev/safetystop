@@ -99,6 +99,10 @@ namespace SafetyStop.Api.Data.Migrations
                                 .HasColumnType("integer")
                                 .HasColumnName("score_details_ascent_penalty");
 
+                            b1.Property<int>("LogbookBonus")
+                                .HasColumnType("integer")
+                                .HasColumnName("score_details_logbook_bonus");
+
                             b1.Property<int>("OutOfAirPenalty")
                                 .HasColumnType("integer")
                                 .HasColumnName("score_details_out_of_air_penalty");

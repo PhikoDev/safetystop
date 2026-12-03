@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { createDive, step, type DiveState } from './dive';
 import { buildDiveLog, REJECTION_MESSAGES, type DiveLog } from './divelog';
 import { scoreDive } from './scoring';
+import { reefSpecies } from './spawns';
 import { loadFixture } from './test-fixtures';
 
 interface ValidationCase {
@@ -24,7 +25,7 @@ describe('dive log (spec/fixtures/validation)', () => {
 		'the client claims what the server computes: %s',
 		(_, c) => {
 			const dive = replay(c.log.samplesCm);
-			const score = scoreDive(c.log.photos, dive);
+			const score = scoreDive(c.log.photos, dive, reefSpecies(c.log.seed));
 			const log = buildDiveLog(
 				{ seed: c.log.seed, samplesCm: c.log.samplesCm, photos: c.log.photos, dive, score },
 				c.log.handle

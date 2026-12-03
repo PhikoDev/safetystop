@@ -7,16 +7,18 @@
 
 	let { session }: Props = $props();
 
-	const species = $derived(
-		new Set(session.photos.filter((p) => p.state === 'calm').map((p) => p.speciesId)).size
-	);
+	// Logbook progress: species on this reef with a photo that scores.
+	const logged = $derived(session.reef.filter((s) => session.logged.includes(s)).length);
+	const complete = $derived(logged === session.reef.length);
 </script>
 
 <div class="score" aria-label="Score">
 	{#key session.score.total}
 		<span class="total">{session.score.total}</span>
 	{/key}
-	<span class="sub">pts · {species} species</span>
+	<span class="sub" class:complete>
+		pts · {logged}/{session.reef.length} species{complete ? ' · logbook full, surface!' : ''}
+	</span>
 </div>
 
 <style>
@@ -46,6 +48,10 @@
 			500 0.7rem system-ui,
 			sans-serif;
 		opacity: 0.7;
+	}
+	.sub.complete {
+		color: #5eead4;
+		opacity: 1;
 	}
 	@keyframes bump {
 		40% {

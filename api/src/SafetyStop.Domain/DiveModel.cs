@@ -17,6 +17,8 @@ public interface IDiveOutcome
     int AscentViolations { get; }
     bool StopRequired { get; }
     bool StopCompleted { get; }
+    /// <summary>Game-ms at the end of the dive: the logbook's speed bonus counts from it.</summary>
+    int TMs { get; }
 }
 
 /// <summary>Dive model state (spec/RULES.md § Dive model § State).</summary>

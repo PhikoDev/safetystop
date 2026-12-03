@@ -61,7 +61,7 @@ public class DatabaseTests(PostgresFixture db) : IClassFixture<PostgresFixture>
         var accepted = (await response.Content.ReadFromJsonAsync<DiveAccepted>(SpecJson.Options, Ct))!;
         Assert.Equal($"/dives/{accepted.Id}", response.Headers.Location?.OriginalString);
         Assert.Equal(345, accepted.Score);
-        Assert.Equal(new ScoreDetails(PhotoTotal: 295, AscentPenalty: 0, StopAdjustment: 50, OutOfAirPenalty: 0), accepted.Breakdown);
+        Assert.Equal(new ScoreDetails(PhotoTotal: 295, AscentPenalty: 0, StopAdjustment: 50, OutOfAirPenalty: 0, LogbookBonus: 0), accepted.Breakdown);
 
         var dive = (await Client.GetFromJsonAsync<DiveView>($"/dives/{accepted.Id}", SpecJson.Options, Ct))!;
         Assert.Equal("CuriousManta11", dive.Handle);

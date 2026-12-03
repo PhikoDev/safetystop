@@ -14,11 +14,32 @@
         }
       ],
       "dive": {
+        "tMs": 1200000,
         "endReason": null,
         "ascentViolations": 0,
         "stopRequired": true,
         "stopCompleted": false
       },
+      "reefSpecies": [
+        "bluestripe-snapper",
+        "bigeye-trevally",
+        "blue-green-chromis",
+        "green-sea-turtle",
+        "day-octopus",
+        "reef-manta-ray",
+        "spotted-eagle-ray",
+        "threadfin-butterflyfish",
+        "brown-marbled-grouper",
+        "great-barracuda",
+        "giant-moray",
+        "spotted-reef-crab",
+        "giant-clam",
+        "magnificent-sea-anemone",
+        "red-knobbed-sea-star",
+        "long-spined-sea-urchin",
+        "moon-jellyfish",
+        "whitetip-reef-shark"
+      ],
       "expect": {
         "photos": [
           {
@@ -29,6 +50,7 @@
         "photoTotal": 150,
         "ascentPenalty": 0,
         "stopAdjustment": 0,
+        "logbookBonus": 0,
         "outOfAirPenalty": 0,
         "total": 150
       }
@@ -70,11 +92,32 @@
         }
       ],
       "dive": {
+        "tMs": 1200000,
         "endReason": null,
         "ascentViolations": 0,
         "stopRequired": true,
         "stopCompleted": false
       },
+      "reefSpecies": [
+        "bluestripe-snapper",
+        "bigeye-trevally",
+        "blue-green-chromis",
+        "green-sea-turtle",
+        "day-octopus",
+        "reef-manta-ray",
+        "spotted-eagle-ray",
+        "threadfin-butterflyfish",
+        "brown-marbled-grouper",
+        "great-barracuda",
+        "giant-moray",
+        "spotted-reef-crab",
+        "giant-clam",
+        "magnificent-sea-anemone",
+        "red-knobbed-sea-star",
+        "long-spined-sea-urchin",
+        "moon-jellyfish",
+        "whitetip-reef-shark"
+      ],
       "expect": {
         "photos": [
           {
@@ -97,6 +140,7 @@
         "photoTotal": 82,
         "ascentPenalty": 0,
         "stopAdjustment": 0,
+        "logbookBonus": 0,
         "outOfAirPenalty": 0,
         "total": 82
       }
@@ -130,11 +174,32 @@
         }
       ],
       "dive": {
+        "tMs": 1200000,
         "endReason": null,
         "ascentViolations": 0,
         "stopRequired": true,
         "stopCompleted": false
       },
+      "reefSpecies": [
+        "bluestripe-snapper",
+        "bigeye-trevally",
+        "blue-green-chromis",
+        "green-sea-turtle",
+        "day-octopus",
+        "reef-manta-ray",
+        "spotted-eagle-ray",
+        "threadfin-butterflyfish",
+        "brown-marbled-grouper",
+        "great-barracuda",
+        "giant-moray",
+        "spotted-reef-crab",
+        "giant-clam",
+        "magnificent-sea-anemone",
+        "red-knobbed-sea-star",
+        "long-spined-sea-urchin",
+        "moon-jellyfish",
+        "whitetip-reef-shark"
+      ],
       "expect": {
         "photos": [
           {
@@ -153,6 +218,7 @@
         "photoTotal": 63,
         "ascentPenalty": 0,
         "stopAdjustment": 0,
+        "logbookBonus": 0,
         "outOfAirPenalty": 0,
         "total": 63
       }
@@ -178,11 +244,32 @@
         }
       ],
       "dive": {
+        "tMs": 1200000,
         "endReason": null,
         "ascentViolations": 0,
         "stopRequired": true,
         "stopCompleted": false
       },
+      "reefSpecies": [
+        "bluestripe-snapper",
+        "bigeye-trevally",
+        "blue-green-chromis",
+        "green-sea-turtle",
+        "day-octopus",
+        "reef-manta-ray",
+        "spotted-eagle-ray",
+        "threadfin-butterflyfish",
+        "brown-marbled-grouper",
+        "great-barracuda",
+        "giant-moray",
+        "spotted-reef-crab",
+        "giant-clam",
+        "magnificent-sea-anemone",
+        "red-knobbed-sea-star",
+        "long-spined-sea-urchin",
+        "moon-jellyfish",
+        "whitetip-reef-shark"
+      ],
       "expect": {
         "photos": [
           {
@@ -197,6 +284,7 @@
         "photoTotal": 0,
         "ascentPenalty": 0,
         "stopAdjustment": 0,
+        "logbookBonus": 0,
         "outOfAirPenalty": 0,
         "total": 0
       }
@@ -230,11 +318,32 @@
         }
       ],
       "dive": {
+        "tMs": 1200000,
         "endReason": null,
         "ascentViolations": 0,
         "stopRequired": true,
         "stopCompleted": false
       },
+      "reefSpecies": [
+        "bluestripe-snapper",
+        "bigeye-trevally",
+        "blue-green-chromis",
+        "green-sea-turtle",
+        "day-octopus",
+        "reef-manta-ray",
+        "spotted-eagle-ray",
+        "threadfin-butterflyfish",
+        "brown-marbled-grouper",
+        "great-barracuda",
+        "giant-moray",
+        "spotted-reef-crab",
+        "giant-clam",
+        "magnificent-sea-anemone",
+        "red-knobbed-sea-star",
+        "long-spined-sea-urchin",
+        "moon-jellyfish",
+        "whitetip-reef-shark"
+      ],
       "expect": {
         "photos": [
           {
@@ -253,6 +362,7 @@
         "photoTotal": 60,
         "ascentPenalty": 0,
         "stopAdjustment": 0,
+        "logbookBonus": 0,
         "outOfAirPenalty": 0,
         "total": 60
       }
@@ -286,11 +396,32 @@
         }
       ],
       "dive": {
+        "tMs": 1200000,
         "endReason": null,
         "ascentViolations": 0,
         "stopRequired": true,
         "stopCompleted": false
       },
+      "reefSpecies": [
+        "bluestripe-snapper",
+        "bigeye-trevally",
+        "blue-green-chromis",
+        "green-sea-turtle",
+        "day-octopus",
+        "reef-manta-ray",
+        "spotted-eagle-ray",
+        "threadfin-butterflyfish",
+        "brown-marbled-grouper",
+        "great-barracuda",
+        "giant-moray",
+        "spotted-reef-crab",
+        "giant-clam",
+        "magnificent-sea-anemone",
+        "red-knobbed-sea-star",
+        "long-spined-sea-urchin",
+        "moon-jellyfish",
+        "whitetip-reef-shark"
+      ],
       "expect": {
         "photos": [
           {
@@ -309,6 +440,7 @@
         "photoTotal": 30,
         "ascentPenalty": 0,
         "stopAdjustment": 0,
+        "logbookBonus": 0,
         "outOfAirPenalty": 0,
         "total": 30
       }
@@ -326,11 +458,32 @@
         }
       ],
       "dive": {
+        "tMs": 1200000,
         "endReason": "surfaced",
         "ascentViolations": 2,
         "stopRequired": true,
         "stopCompleted": true
       },
+      "reefSpecies": [
+        "bluestripe-snapper",
+        "bigeye-trevally",
+        "blue-green-chromis",
+        "green-sea-turtle",
+        "day-octopus",
+        "reef-manta-ray",
+        "spotted-eagle-ray",
+        "threadfin-butterflyfish",
+        "brown-marbled-grouper",
+        "great-barracuda",
+        "giant-moray",
+        "spotted-reef-crab",
+        "giant-clam",
+        "magnificent-sea-anemone",
+        "red-knobbed-sea-star",
+        "long-spined-sea-urchin",
+        "moon-jellyfish",
+        "whitetip-reef-shark"
+      ],
       "expect": {
         "photos": [
           {
@@ -341,6 +494,7 @@
         "photoTotal": 150,
         "ascentPenalty": 100,
         "stopAdjustment": 50,
+        "logbookBonus": 0,
         "outOfAirPenalty": 0,
         "total": 100
       }
@@ -358,11 +512,32 @@
         }
       ],
       "dive": {
+        "tMs": 1200000,
         "endReason": "surfaced",
         "ascentViolations": 1,
         "stopRequired": true,
         "stopCompleted": false
       },
+      "reefSpecies": [
+        "bluestripe-snapper",
+        "bigeye-trevally",
+        "blue-green-chromis",
+        "green-sea-turtle",
+        "day-octopus",
+        "reef-manta-ray",
+        "spotted-eagle-ray",
+        "threadfin-butterflyfish",
+        "brown-marbled-grouper",
+        "great-barracuda",
+        "giant-moray",
+        "spotted-reef-crab",
+        "giant-clam",
+        "magnificent-sea-anemone",
+        "red-knobbed-sea-star",
+        "long-spined-sea-urchin",
+        "moon-jellyfish",
+        "whitetip-reef-shark"
+      ],
       "expect": {
         "photos": [
           {
@@ -373,6 +548,7 @@
         "photoTotal": 10,
         "ascentPenalty": 50,
         "stopAdjustment": -100,
+        "logbookBonus": 0,
         "outOfAirPenalty": 0,
         "total": 0
       }
@@ -390,11 +566,32 @@
         }
       ],
       "dive": {
+        "tMs": 1200000,
         "endReason": "surfaced",
         "ascentViolations": 0,
         "stopRequired": false,
         "stopCompleted": false
       },
+      "reefSpecies": [
+        "bluestripe-snapper",
+        "bigeye-trevally",
+        "blue-green-chromis",
+        "green-sea-turtle",
+        "day-octopus",
+        "reef-manta-ray",
+        "spotted-eagle-ray",
+        "threadfin-butterflyfish",
+        "brown-marbled-grouper",
+        "great-barracuda",
+        "giant-moray",
+        "spotted-reef-crab",
+        "giant-clam",
+        "magnificent-sea-anemone",
+        "red-knobbed-sea-star",
+        "long-spined-sea-urchin",
+        "moon-jellyfish",
+        "whitetip-reef-shark"
+      ],
       "expect": {
         "photos": [
           {
@@ -405,6 +602,7 @@
         "photoTotal": 60,
         "ascentPenalty": 0,
         "stopAdjustment": 0,
+        "logbookBonus": 0,
         "outOfAirPenalty": 0,
         "total": 60
       }
@@ -430,11 +628,32 @@
         }
       ],
       "dive": {
+        "tMs": 1200000,
         "endReason": "outOfAir",
         "ascentViolations": 0,
         "stopRequired": true,
         "stopCompleted": false
       },
+      "reefSpecies": [
+        "bluestripe-snapper",
+        "bigeye-trevally",
+        "blue-green-chromis",
+        "green-sea-turtle",
+        "day-octopus",
+        "reef-manta-ray",
+        "spotted-eagle-ray",
+        "threadfin-butterflyfish",
+        "brown-marbled-grouper",
+        "great-barracuda",
+        "giant-moray",
+        "spotted-reef-crab",
+        "giant-clam",
+        "magnificent-sea-anemone",
+        "red-knobbed-sea-star",
+        "long-spined-sea-urchin",
+        "moon-jellyfish",
+        "whitetip-reef-shark"
+      ],
       "expect": {
         "photos": [
           {
@@ -449,8 +668,409 @@
         "photoTotal": 171,
         "ascentPenalty": 0,
         "stopAdjustment": 0,
+        "logbookBonus": 0,
         "outOfAirPenalty": 86,
         "total": 85
+      }
+    },
+    {
+      "name": "a complete logbook, surfaced 25 minutes early, earns the speed bonus",
+      "photos": [
+        {
+          "tMs": 0,
+          "instanceId": "manta-0",
+          "speciesId": "reef-manta-ray",
+          "distanceCm": 300,
+          "centerOffsetPermille": 0,
+          "state": "calm"
+        },
+        {
+          "tMs": 6000,
+          "instanceId": "octopus-0",
+          "speciesId": "day-octopus",
+          "distanceCm": 300,
+          "centerOffsetPermille": 0,
+          "state": "calm"
+        }
+      ],
+      "reefSpecies": [
+        "reef-manta-ray",
+        "day-octopus"
+      ],
+      "dive": {
+        "tMs": 1200000,
+        "endReason": "surfaced",
+        "ascentViolations": 0,
+        "stopRequired": true,
+        "stopCompleted": true
+      },
+      "expect": {
+        "photos": [
+          {
+            "points": 150,
+            "accepted": true
+          },
+          {
+            "points": 60,
+            "accepted": true
+          }
+        ],
+        "photoTotal": 210,
+        "ascentPenalty": 0,
+        "stopAdjustment": 50,
+        "logbookBonus": 400,
+        "outOfAirPenalty": 0,
+        "total": 660
+      }
+    },
+    {
+      "name": "partial minutes before the par don't count",
+      "photos": [
+        {
+          "tMs": 0,
+          "instanceId": "manta-0",
+          "speciesId": "reef-manta-ray",
+          "distanceCm": 300,
+          "centerOffsetPermille": 0,
+          "state": "calm"
+        },
+        {
+          "tMs": 6000,
+          "instanceId": "octopus-0",
+          "speciesId": "day-octopus",
+          "distanceCm": 300,
+          "centerOffsetPermille": 0,
+          "state": "calm"
+        }
+      ],
+      "reefSpecies": [
+        "reef-manta-ray",
+        "day-octopus"
+      ],
+      "dive": {
+        "tMs": 2640001,
+        "endReason": "surfaced",
+        "ascentViolations": 0,
+        "stopRequired": true,
+        "stopCompleted": true
+      },
+      "expect": {
+        "photos": [
+          {
+            "points": 150,
+            "accepted": true
+          },
+          {
+            "points": 60,
+            "accepted": true
+          }
+        ],
+        "photoTotal": 210,
+        "ascentPenalty": 0,
+        "stopAdjustment": 50,
+        "logbookBonus": 150,
+        "outOfAirPenalty": 0,
+        "total": 410
+      }
+    },
+    {
+      "name": "a complete logbook after the par earns only the flat bonus",
+      "photos": [
+        {
+          "tMs": 0,
+          "instanceId": "manta-0",
+          "speciesId": "reef-manta-ray",
+          "distanceCm": 300,
+          "centerOffsetPermille": 0,
+          "state": "calm"
+        },
+        {
+          "tMs": 6000,
+          "instanceId": "octopus-0",
+          "speciesId": "day-octopus",
+          "distanceCm": 300,
+          "centerOffsetPermille": 0,
+          "state": "calm"
+        }
+      ],
+      "reefSpecies": [
+        "reef-manta-ray",
+        "day-octopus"
+      ],
+      "dive": {
+        "tMs": 3300000,
+        "endReason": "surfaced",
+        "ascentViolations": 0,
+        "stopRequired": true,
+        "stopCompleted": true
+      },
+      "expect": {
+        "photos": [
+          {
+            "points": 150,
+            "accepted": true
+          },
+          {
+            "points": 60,
+            "accepted": true
+          }
+        ],
+        "photoTotal": 210,
+        "ascentPenalty": 0,
+        "stopAdjustment": 50,
+        "logbookBonus": 150,
+        "outOfAirPenalty": 0,
+        "total": 410
+      }
+    },
+    {
+      "name": "a photo worth nothing doesn't log the species",
+      "photos": [
+        {
+          "tMs": 0,
+          "instanceId": "manta-0",
+          "speciesId": "reef-manta-ray",
+          "distanceCm": 300,
+          "centerOffsetPermille": 0,
+          "state": "calm"
+        },
+        {
+          "tMs": 6000,
+          "instanceId": "octopus-0",
+          "speciesId": "day-octopus",
+          "distanceCm": 900,
+          "centerOffsetPermille": 0,
+          "state": "calm"
+        }
+      ],
+      "reefSpecies": [
+        "reef-manta-ray",
+        "day-octopus"
+      ],
+      "dive": {
+        "tMs": 600000,
+        "endReason": "surfaced",
+        "ascentViolations": 0,
+        "stopRequired": true,
+        "stopCompleted": true
+      },
+      "expect": {
+        "photos": [
+          {
+            "points": 150,
+            "accepted": true
+          },
+          {
+            "points": 0,
+            "accepted": true
+          }
+        ],
+        "photoTotal": 150,
+        "ascentPenalty": 0,
+        "stopAdjustment": 50,
+        "logbookBonus": 0,
+        "outOfAirPenalty": 0,
+        "total": 200
+      }
+    },
+    {
+      "name": "a photo the strobe ignored doesn't log the species",
+      "photos": [
+        {
+          "tMs": 0,
+          "instanceId": "manta-0",
+          "speciesId": "reef-manta-ray",
+          "distanceCm": 300,
+          "centerOffsetPermille": 0,
+          "state": "calm"
+        },
+        {
+          "tMs": 5999,
+          "instanceId": "octopus-0",
+          "speciesId": "day-octopus",
+          "distanceCm": 300,
+          "centerOffsetPermille": 0,
+          "state": "calm"
+        }
+      ],
+      "reefSpecies": [
+        "reef-manta-ray",
+        "day-octopus"
+      ],
+      "dive": {
+        "tMs": 600000,
+        "endReason": "surfaced",
+        "ascentViolations": 0,
+        "stopRequired": true,
+        "stopCompleted": true
+      },
+      "expect": {
+        "photos": [
+          {
+            "points": 150,
+            "accepted": true
+          },
+          {
+            "points": 60,
+            "accepted": false
+          }
+        ],
+        "photoTotal": 150,
+        "ascentPenalty": 0,
+        "stopAdjustment": 50,
+        "logbookBonus": 0,
+        "outOfAirPenalty": 0,
+        "total": 200
+      }
+    },
+    {
+      "name": "skipping the stop forfeits the logbook bonus",
+      "photos": [
+        {
+          "tMs": 0,
+          "instanceId": "manta-0",
+          "speciesId": "reef-manta-ray",
+          "distanceCm": 300,
+          "centerOffsetPermille": 0,
+          "state": "calm"
+        },
+        {
+          "tMs": 6000,
+          "instanceId": "octopus-0",
+          "speciesId": "day-octopus",
+          "distanceCm": 300,
+          "centerOffsetPermille": 0,
+          "state": "calm"
+        }
+      ],
+      "reefSpecies": [
+        "reef-manta-ray",
+        "day-octopus"
+      ],
+      "dive": {
+        "tMs": 600000,
+        "endReason": "surfaced",
+        "ascentViolations": 0,
+        "stopRequired": true,
+        "stopCompleted": false
+      },
+      "expect": {
+        "photos": [
+          {
+            "points": 150,
+            "accepted": true
+          },
+          {
+            "points": 60,
+            "accepted": true
+          }
+        ],
+        "photoTotal": 210,
+        "ascentPenalty": 0,
+        "stopAdjustment": -100,
+        "logbookBonus": 0,
+        "outOfAirPenalty": 0,
+        "total": 110
+      }
+    },
+    {
+      "name": "no stop needed on a shallow dive: the bonus still counts",
+      "photos": [
+        {
+          "tMs": 0,
+          "instanceId": "manta-0",
+          "speciesId": "reef-manta-ray",
+          "distanceCm": 300,
+          "centerOffsetPermille": 0,
+          "state": "calm"
+        },
+        {
+          "tMs": 6000,
+          "instanceId": "octopus-0",
+          "speciesId": "day-octopus",
+          "distanceCm": 300,
+          "centerOffsetPermille": 0,
+          "state": "calm"
+        }
+      ],
+      "reefSpecies": [
+        "reef-manta-ray",
+        "day-octopus"
+      ],
+      "dive": {
+        "tMs": 600000,
+        "endReason": "surfaced",
+        "ascentViolations": 0,
+        "stopRequired": false,
+        "stopCompleted": false
+      },
+      "expect": {
+        "photos": [
+          {
+            "points": 150,
+            "accepted": true
+          },
+          {
+            "points": 60,
+            "accepted": true
+          }
+        ],
+        "photoTotal": 210,
+        "ascentPenalty": 0,
+        "stopAdjustment": 0,
+        "logbookBonus": 500,
+        "outOfAirPenalty": 0,
+        "total": 710
+      }
+    },
+    {
+      "name": "running out of air forfeits the logbook bonus",
+      "photos": [
+        {
+          "tMs": 0,
+          "instanceId": "manta-0",
+          "speciesId": "reef-manta-ray",
+          "distanceCm": 300,
+          "centerOffsetPermille": 0,
+          "state": "calm"
+        },
+        {
+          "tMs": 6000,
+          "instanceId": "octopus-0",
+          "speciesId": "day-octopus",
+          "distanceCm": 300,
+          "centerOffsetPermille": 0,
+          "state": "calm"
+        }
+      ],
+      "reefSpecies": [
+        "reef-manta-ray",
+        "day-octopus"
+      ],
+      "dive": {
+        "tMs": 600000,
+        "endReason": "outOfAir",
+        "ascentViolations": 0,
+        "stopRequired": true,
+        "stopCompleted": false
+      },
+      "expect": {
+        "photos": [
+          {
+            "points": 150,
+            "accepted": true
+          },
+          {
+            "points": 60,
+            "accepted": true
+          }
+        ],
+        "photoTotal": 210,
+        "ascentPenalty": 0,
+        "stopAdjustment": 0,
+        "logbookBonus": 0,
+        "outOfAirPenalty": 105,
+        "total": 105
       }
     }
   ]

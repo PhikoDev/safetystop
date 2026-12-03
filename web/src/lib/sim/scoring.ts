@@ -54,7 +54,7 @@ export function gradePhoto(e: PhotoEvent): PhotoGrade {
 
 export type DiveOutcome = Pick<
 	DiveState,
-	'endReason' | 'ascentViolations' | 'stopRequired' | 'stopCompleted'
+	'endReason' | 'ascentViolations' | 'stopRequired' | 'stopCompleted' | 'tMs'
 >;
 
 export interface ScoreBreakdown {
@@ -62,14 +62,25 @@ export interface ScoreBreakdown {
 	photoTotal: number;
 	ascentPenalty: number;
 	stopAdjustment: number;
+	/** Every species on the reef photographed, then surfaced: flat bonus + speed bonus. */
+	logbookBonus: number;
 	outOfAirPenalty: number;
 	total: number;
 }
 
-export function scoreDive(photos: readonly PhotoEvent[], dive: DiveOutcome): ScoreBreakdown {
+/**
+ * Scores a dive (spec/RULES.md § Dive score). `reef` is the reef's logbook, the species
+ * that count toward the logbook bonus (`reefSpecies(seed)`).
+ */
+export function scoreDive(
+	photos: readonly PhotoEvent[],
+	dive: DiveOutcome,
+	reef: readonly string[]
+): ScoreBreakdown {
 	const sc = RULES.score;
 	const perPhoto: ScoreBreakdown['photos'] = [];
 	const best = new Map<string, number>();
+	const logged = new Set<string>();
 	let lastAcceptedT: number | null = null;
 
 	for (const e of photos) {
@@ -79,6 +90,7 @@ export function scoreDive(photos: readonly PhotoEvent[], dive: DiveOutcome): Sco
 		if (accepted) {
 			lastAcceptedT = e.tMs;
 			best.set(e.instanceId, Math.max(best.get(e.instanceId) ?? 0, points));
+			if (points > 0) logged.add(e.speciesId);
 		}
 	}
 
@@ -90,7 +102,13 @@ export function scoreDive(photos: readonly PhotoEvent[], dive: DiveOutcome): Sco
 			: dive.endReason === 'surfaced' && dive.stopRequired
 				? -sc.stopSkippedPenalty
 				: 0;
-	const subtotal = Math.max(0, photoTotal - ascentPenalty + stopAdjustment);
+	const skipped = dive.stopRequired && !dive.stopCompleted;
+	const logbookBonus =
+		dive.endReason === 'surfaced' && !skipped && reef.every((s) => logged.has(s))
+			? sc.logbookCompleteBonus +
+				sc.speedBonusPerGameMinute * Math.max(0, Math.trunc((sc.speedParGameMs - dive.tMs) / 60000))
+			: 0;
+	const subtotal = Math.max(0, photoTotal - ascentPenalty + stopAdjustment + logbookBonus);
 	const total =
 		dive.endReason === 'outOfAir' ? Math.trunc(subtotal / sc.outOfAirDivisor) : subtotal;
 
@@ -99,6 +117,7 @@ export function scoreDive(photos: readonly PhotoEvent[], dive: DiveOutcome): Sco
 		photoTotal,
 		ascentPenalty,
 		stopAdjustment,
+		logbookBonus,
 		outOfAirPenalty: subtotal - total,
 		total
 	};
