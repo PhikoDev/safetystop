@@ -61,13 +61,20 @@ describe('reef layout', () => {
 		);
 		// Plants growing *on* a rock sit above the sand; only those on the sand are checked.
 		const onSand = (p: { x: number; y: number; z: number }) => p.y < floorY(seed, p.x, p.z) + 0.15;
+		// Only obstacles that reach down to the sand matter for things growing on it.
+		const grounded = reef.colliders.filter((c) => c.y - c.radius <= floorY(seed, c.x, c.z) + 0.5);
+		// Collect clashes and assert once: an expect() per pair (hundreds of thousands)
+		// is what made this test slow.
+		const clashes: string[] = [];
 		for (const p of [...sandPlants, ...reef.grass, ...reef.kelp].filter(onSand)) {
-			for (const c of reef.colliders) {
-				// Only obstacles that reach down to the sand matter for things growing on it.
-				if (c.y - c.radius > floorY(seed, c.x, c.z) + 0.5) continue;
-				expect(Math.hypot(p.x - c.x, p.z - c.z)).toBeGreaterThan(c.radius);
+			for (const c of grounded) {
+				if (Math.hypot(p.x - c.x, p.z - c.z) <= c.radius)
+					clashes.push(
+						`(${p.x.toFixed(1)}, ${p.z.toFixed(1)}) inside r=${c.radius} at (${c.x}, ${c.z})`
+					);
 			}
 		}
+		expect(clashes).toEqual([]);
 	});
 
 	it('grows Neptune-grass meadows', () => {

@@ -6,6 +6,7 @@
 	import { fieldGuide } from '#lib/guide/store.svelte.ts';
 	import { formatClock } from './format.ts';
 	import Logbook from './Logbook.svelte';
+	import DiveProfile from './DiveProfile.svelte';
 	import { reefLayout } from '#lib/reef/layout.ts';
 	import { BOAT_REACH_M } from '#lib/game/boat.ts';
 	import { RULES } from '#lib/sim/constants.ts';
@@ -195,6 +196,13 @@
 			<dt>Safety stop</dt>
 			<dd class:bad={stopResult === 'Skipped'}>{stopResult}</dd>
 		</dl>
+		<DiveProfile
+			samplesCm={session.samplesCm}
+			photos={gallery.map((shot) => ({
+				tMs: shot.tMs,
+				label: `${species(shot.event!.speciesId).name}, ${shot.grade.points} pts`
+			}))}
+		/>
 		{#if !session.bitten}
 			<Logbook {session} />
 		{/if}
