@@ -12,6 +12,7 @@
 	import ReefDecor from './ReefDecor.svelte';
 	import AdaptiveQuality from './AdaptiveQuality.svelte';
 	import Posidonia from './Posidonia.svelte';
+	import Kelp from './Kelp.svelte';
 	import DiveBoat from './DiveBoat.svelte';
 	import PostFX from './fx/PostFX.svelte';
 	import { createCreatures } from '#lib/creatures/world.ts';
@@ -19,6 +20,7 @@
 	import { water } from './water.ts';
 	import { updateCaustics } from './causticsTexture.ts';
 	import { view } from './fx/view.ts';
+	import { createBackdrop, createWaterEnvironment, installWaterFog } from './lighting.ts';
 
 	interface Props {
 		session: DiveSession;
@@ -26,22 +28,39 @@
 
 	let { session }: Props = $props();
 
-	/** Water colour doubles as background and fog colour so distance dissolves into blue. */
+	/**
+	 * Water colour (looking horizontally) for the fog and the backdrop, so distance
+	 * dissolves into the water; lighting.ts brightens it upward and darkens it downward.
+	 */
 	const WATER = '#0e5a73';
+
+	installWaterFog();
 
 	// svelte-ignore state_referenced_locally
 	const creatures = createCreatures(session.seed);
 
-	const { scene, camera } = useThrelte();
-	scene.background = new Color(WATER);
-	scene.fog = new FogExp2(WATER, 0.045);
+	const { scene, camera, renderer } = useThrelte();
+	const fog = new FogExp2(WATER, 0.045);
+	scene.fog = fog;
+	// The backdrop shares the fog's colour object, so both follow the depth below.
+	const backdrop = createBackdrop(fog.color);
+	scene.environment = createWaterEnvironment(renderer);
+	// An environment map lights a diffuse surface π× stronger than a hemisphere light of
+	// the same colour (radiance vs irradiance); scale it back to the old brightness.
+	scene.environmentIntensity = 1 / Math.PI;
+	$effect(() => () => {
+		scene.environment?.dispose();
+		scene.environment = null;
+		scene.environmentIntensity = 1;
+		backdrop.geometry.dispose();
+		backdrop.material.dispose();
+	});
 
 	// The dive can start once every animal model is in and the reef is built; until then
 	// the ready screen says "Loading the reef…" (an invisible manta would be unfair).
 	let reefBuilt = $state(false);
 
 	// One clock for caustics and plant sway on every patched material.
-	const { renderer } = useThrelte();
 	// The water itself: brighter, greener blue near the surface, deepening to dark blue,
 	// so the whole picture darkens and cools as you descend, like a real dive.
 	const shallow = new Color('#1d7a8c');
@@ -52,8 +71,8 @@
 		updateCaustics(renderer, water.uTime.value);
 		const depth = Math.max(0, -$camera.position.y);
 		waterNow.copy(shallow).lerp(deep, Math.min(1, Math.max(0, (depth - 2) / 20)));
-		(scene.fog as FogExp2).color.copy(waterNow);
-		(scene.background as Color).copy(waterNow);
+		fog.color.copy(waterNow);
+		backdrop.position.copy($camera.position);
 	});
 	const animalsLoaded = Promise.all(Object.values(ANIMALS).map(loadGltf));
 	const nextFrame = () => new Promise((resolve) => requestAnimationFrame(resolve));
@@ -78,8 +97,9 @@
 <Photographer {session} {creatures} />
 <Creatures {session} {creatures} />
 
-<!-- Sunlight filtered through water: cyan sky light, deep-blue bounce from below. -->
-<T.HemisphereLight args={['#9fe8ff', '#0a2a3a', 1.4]} />
+<!-- Sky light comes from the environment map (the water itself, see lighting.ts);
+     the sun adds direct light from above. -->
+<T is={backdrop} />
 <T.DirectionalLight position={[10, 30, 5]} intensity={1.6} color="#e6fbff" />
 
 <!-- Underside of the surface: a bright, slightly translucent sheet at y = 0. -->
@@ -88,6 +108,7 @@
 <Seafloor seed={session.seed} />
 <ReefDecor seed={session.seed} onready={() => (reefBuilt = true)} />
 <Posidonia seed={session.seed} />
+<Kelp seed={session.seed} />
 <DiveBoat seed={session.seed} />
 <LightRays />
 <MarineSnow center={$camera.position} />

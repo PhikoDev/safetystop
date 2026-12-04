@@ -2,7 +2,7 @@
 	import { T, useTask } from '@threlte/core';
 	import { Color, Mesh, MeshStandardMaterial } from 'three';
 	import type { Octopus } from '#lib/creatures/octopus.ts';
-	import { ANIMALS } from '../models.ts';
+	import { ANIMALS, inWater } from '../models.ts';
 	import { Rig } from '../rig.ts';
 
 	interface Props {
@@ -25,21 +25,11 @@
 	void Rig.load(ANIMALS.octopus, { scale: 0.3 }).then((r) => {
 		r.root.traverse((o) => {
 			if (!(o instanceof Mesh) || !(o.material instanceof MeshStandardMaterial)) return;
-			const material = o.material.clone();
-			o.material = material;
-			material.onBeforeCompile = (shader) => {
-				shader.uniforms.uCamo = camo;
-				shader.uniforms.uRock = rock;
-				shader.fragmentShader = shader.fragmentShader
-					.replace(
-						'#include <common>',
-						'#include <common>\nuniform float uCamo;\nuniform vec3 uRock;'
-					)
-					.replace(
-						'#include <color_fragment>',
-						'#include <color_fragment>\ndiffuseColor.rgb = mix(diffuseColor.rgb, uRock, uCamo);'
-					);
-			};
+			o.material = inWater(o.material.clone(), {
+				uniforms: { uCamo: camo, uRock: rock },
+				fragmentHead: 'uniform float uCamo;\nuniform vec3 uRock;',
+				colorGlsl: 'diffuseColor.rgb = mix(diffuseColor.rgb, uRock, uCamo);'
+			});
 		});
 		rig = r;
 	});

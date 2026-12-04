@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { floorY } from '#lib/sim/terrain.ts';
-import { generateReef, groundAt, obstacles, reefLayout } from './layout';
+import { KELP_HEIGHT, generateReef, groundAt, obstacles, reefLayout } from './layout';
 
 describe('reef layout', () => {
 	const seed = 20261201;
@@ -44,6 +44,11 @@ describe('reef layout', () => {
 		expect(obstacles(seed)).toEqual(reef.colliders);
 	});
 
+	it('grows kelp stands that stay below the surface', () => {
+		expect(reef.kelp.length).toBeGreaterThan(40);
+		for (const k of reef.kelp) expect(k.y + k.scale * KELP_HEIGHT).toBeLessThan(-3);
+	});
+
 	it('moors the dive boat where the dive starts, its anchor on the seabed', () => {
 		const { mooring } = reef;
 		expect(Math.hypot(mooring.x - 0, mooring.z - 14)).toBeLessThan(6);
@@ -56,7 +61,7 @@ describe('reef layout', () => {
 		);
 		// Plants growing *on* a rock sit above the sand; only those on the sand are checked.
 		const onSand = (p: { x: number; y: number; z: number }) => p.y < floorY(seed, p.x, p.z) + 0.15;
-		for (const p of [...sandPlants, ...reef.grass].filter(onSand)) {
+		for (const p of [...sandPlants, ...reef.grass, ...reef.kelp].filter(onSand)) {
 			for (const c of reef.colliders) {
 				// Only obstacles that reach down to the sand matter for things growing on it.
 				if (c.y - c.radius > floorY(seed, c.x, c.z) + 0.5) continue;

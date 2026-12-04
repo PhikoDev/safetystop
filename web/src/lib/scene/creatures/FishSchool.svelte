@@ -13,6 +13,7 @@
 	} from 'three';
 	import type { School } from '#lib/creatures/school.ts';
 	import { ANIMALS, staticGeometry } from '../models.ts';
+	import { ANIMAL_WATER, underwater } from '../water.ts';
 
 	interface Props {
 		school: School;
@@ -33,12 +34,16 @@
 		recolour(geometry, new Color(look.palette[0]), new Color(look.palette[1]));
 		const m = new InstancedMesh(
 			geometry,
-			new MeshStandardMaterial({
-				vertexColors: true,
-				flatShading: true,
-				side: DoubleSide,
-				roughness: 0.55
-			}),
+			underwater(
+				new MeshStandardMaterial({
+					vertexColors: true,
+					flatShading: true,
+					side: DoubleSide,
+					roughness: 0.55
+				}),
+				// The school's models have no normals (flat shading derives them).
+				{ ...ANIMAL_WATER, normals: 'facet' }
+			),
 			fish.length
 		);
 		m.instanceMatrix.setUsage(DynamicDrawUsage);

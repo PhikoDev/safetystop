@@ -16,6 +16,7 @@ import {
 import { GLTFLoader, type GLTF } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
+import { ANIMAL_WATER, underwater, type UnderwaterOptions } from './water.ts';
 
 export const ANIMALS = {
 	turtle: 'models/animals/turtle.glb',
@@ -65,16 +66,39 @@ export async function instantiate(path: string): Promise<ModelInstance> {
 		if (o instanceof Mesh) {
 			// Skinned bounds don't follow the animation; never cull an animal by mistake.
 			o.frustumCulled = false;
+			// Clones share the glTF's materials, so each is patched once.
+			if (o.material instanceof MeshStandardMaterial && !patched.has(o.material)) {
+				patched.add(o.material);
+				o.material.userData.uwNormals = (o.geometry as BufferGeometry).getAttribute('normal')
+					? 'smooth'
+					: 'facet';
+				inWater(o.material);
+			}
 		}
 	});
 	return { root, clips: gltf.animations };
+}
+
+const patched = new WeakSet<MeshStandardMaterial>();
+
+/**
+ * Gives an animal's material the underwater shading (caustics, depth absorption), with
+ * extra options for animals that add their own (the octopus's camouflage). Cloning a
+ * material drops the patch, so call this again on a clone.
+ */
+export function inWater(material: MeshStandardMaterial, extra: UnderwaterOptions = {}) {
+	return underwater(material, {
+		...ANIMAL_WATER,
+		normals: (material.userData.uwNormals as UnderwaterOptions['normals']) ?? 'smooth',
+		...extra
+	});
 }
 
 /** Multiplies every material of an instance by a colour (vertex colours × tint). */
 export function tint(root: Object3D, color: string | Color) {
 	root.traverse((o) => {
 		if (o instanceof Mesh && o.material instanceof MeshStandardMaterial) {
-			const material = o.material.clone();
+			const material = inWater(o.material.clone());
 			material.color.set(color);
 			o.material = material;
 		}

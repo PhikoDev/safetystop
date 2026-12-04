@@ -95,11 +95,19 @@ export interface GrassClump {
 	scale: number;
 }
 
+/** One giant-kelp plant: holdfast position, turn, and scale (1 ≈ 10 m tall). */
+export type KelpPlant = GrassClump;
+
 export interface ReefLayout {
 	city: CityPlan;
 	mooring: Mooring;
 	/** Neptune-grass meadows, as individual clumps (rendered instanced, swaying). */
 	grass: GrassClump[];
+	/**
+	 * Kelp stands, rising from the sand toward the surface. Soft, so not solid: the diver
+	 * swims through and photos see past them.
+	 */
+	kelp: KelpPlant[];
 	/** Natural reef outcrops at the edges of the city. */
 	rocks: RockShape[];
 	props: PropPlacement[];
@@ -113,6 +121,11 @@ export interface ReefLayout {
 }
 
 const REEF_XOR = 0x5eef5eef;
+/** Kelp draws from its own stream, so adding it moved nothing else on the reef. */
+const KELP_XOR = 0x6e1b0a57;
+/** Kelp plants are ~10 m tall at scale 1; their tops stay this far below the surface. */
+export const KELP_HEIGHT = 10;
+const KELP_TOP_CLEARANCE = 3.5;
 /** Keep the entry point open so the first view is the city gate, not a sponge. */
 const START = { x: 0, z: 14, clear: 7 };
 const AREA = 56;
@@ -516,7 +529,33 @@ export function generateReef(seed: number): ReefLayout {
 		home('jellyfish', between(-35, 35), between(-35, 25), between(4, 9));
 	}
 
-	return { city, mooring, grass, rocks, props, residents, colliders };
+	// 6. Kelp stands: a few patches out on the sand, away from the entry so the first
+	//    view stays open. Every frond reaches up toward the light.
+	const krand = mulberry32((seed ^ KELP_XOR) >>> 0);
+	const kelp: KelpPlant[] = [];
+	for (let f = 0, tries = 0; f < 4 && tries < 200; tries++) {
+		const cx = -AREA + krand() * AREA * 2;
+		const cz = -AREA + krand() * AREA * 2;
+		if (Math.hypot(cx - START.x, cz - START.z) < 22 || !free(cx, cz, 2)) continue;
+		const radius = 6 + krand() * 5;
+		const count = Math.round(radius * radius * 0.3);
+		for (let k = 0; k < count; k++) {
+			const a = krand() * Math.PI * 2;
+			const r = radius * Math.sqrt(krand());
+			const x = cx + Math.cos(a) * r;
+			const z = cz + Math.sin(a) * r;
+			const rotY = krand() * Math.PI * 2;
+			const want = 0.75 + krand() * 0.6;
+			if (!free(x, z, 0.5)) continue;
+			const y = floorY(seed, x, z) - 0.1;
+			// Never up through the surface: shorten plants in shallower sand.
+			const scale = Math.min(want, (-y - KELP_TOP_CLEARANCE) / KELP_HEIGHT);
+			if (scale > 0.4) kelp.push({ x, y, z, rotY, scale });
+		}
+		f++;
+	}
+
+	return { city, mooring, grass, kelp, rocks, props, residents, colliders };
 }
 
 /** Every collision sphere on the reef, for the diver and line-of-sight checks. */

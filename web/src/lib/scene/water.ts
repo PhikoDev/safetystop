@@ -63,14 +63,29 @@ export interface UnderwaterOptions {
 	normalGlsl?: string;
 	/** Additional uniforms. */
 	uniforms?: Record<string, { value: unknown }>;
+	/**
+	 * Which way a surface faces, for the caustics: `facet` derives it from the triangle
+	 * (flat-shaded models without normals), `smooth` uses the interpolated vertex normal.
+	 */
+	normals?: 'facet' | 'smooth';
 }
+
+/**
+ * The patch for animals: caustics and depth absorption like the reef (an orange octopus
+ * at 16 m is brownish, not orange), but no rock grain, and smooth normals so the light net
+ * slides over a turtle's shell instead of jumping between its facets.
+ */
+export const ANIMAL_WATER: UnderwaterOptions = { grain: 0, caustics: 0.45, normals: 'smooth' };
 
 /** Patches a MeshStandardMaterial with caustics and grain (see file header). */
 export function underwater<T extends MeshStandardMaterial>(
 	material: T,
 	opts: UnderwaterOptions = {}
 ): T {
-	const { grain = 0.12, caustics = 0.55 } = opts;
+	const { grain = 0.12, caustics = 0.55, normals = 'facet' } = opts;
+	// Every patched material shares one function source; tell three the options differ.
+	const key = JSON.stringify({ ...opts, uniforms: Object.keys(opts.uniforms ?? {}) });
+	material.customProgramCacheKey = () => key;
 	material.onBeforeCompile = (shader) => {
 		shader.uniforms.uTime = water.uTime;
 		shader.uniforms.uCausticTex = { value: causticsTarget.texture };
@@ -92,8 +107,13 @@ export function underwater<T extends MeshStandardMaterial>(
 			.replace(
 				'#include <worldpos_vertex>',
 				`#include <worldpos_vertex>
-				vUwPos = (modelMatrix * vec4(transformed, 1.0)).xyz;
-				vUwNormal = normalize(mat3(modelMatrix) * objectNormal);`
+				#ifdef USE_INSTANCING
+					vUwPos = (modelMatrix * instanceMatrix * vec4(transformed, 1.0)).xyz;
+					vUwNormal = normalize(mat3(modelMatrix) * mat3(instanceMatrix) * objectNormal);
+				#else
+					vUwPos = (modelMatrix * vec4(transformed, 1.0)).xyz;
+					vUwNormal = normalize(mat3(modelMatrix) * objectNormal);
+				#endif`
 			);
 		shader.fragmentShader = shader.fragmentShader
 			.replace(
@@ -122,8 +142,12 @@ export function underwater<T extends MeshStandardMaterial>(
 			.replace(
 				'#include <opaque_fragment>',
 				`{
-					// Flat-shaded materials have no smooth normal; derive the facet's from the surface.
-					vec3 uwN = normalize(cross(dFdx(vUwPos), dFdy(vUwPos)));
+					${
+						normals === 'smooth'
+							? 'vec3 uwN = normalize(vUwNormal);'
+							: `// Flat-shaded materials have no smooth normal; derive the facet's from the surface.
+					vec3 uwN = normalize(cross(dFdx(vUwPos), dFdy(vUwPos)));`
+					}
 					float up = clamp(uwN.y, 0.0, 1.0);
 					outgoingLight += diffuseColor.rgb * uwCaustics(vUwPos, uTime) * up * ${caustics.toFixed(3)};
 				}
