@@ -168,16 +168,74 @@
 <header class="hero" bind:this={hero.el}>
 	<div class="surface" aria-hidden="true">
 		<div class="waves"></div>
-		<svg class="boat" viewBox="0 0 220 60" style:translate="0 {heroP * -40}px">
-			<path d="M8 22 L212 22 L196 44 Q110 54 26 44 Z" fill="#0b2531" />
-			<rect x="120" y="6" width="46" height="16" rx="4" fill="#0b2531" />
+		<!-- The dive boat as a diver sees it: only the hull below the waterline, pressed into
+		     the surface, mirrored faintly in its underside (total internal reflection), its
+		     shadow cut out of the light, and the anchor line running down from the bow. -->
+		<svg class="boat" viewBox="0 0 240 120" style:translate="0 {heroP * -40}px">
 			<defs>
-				<linearGradient id="rope" x1="0" y1="40" x2="0" y2="700" gradientUnits="userSpaceOnUse">
-					<stop offset="0" stop-color="rgb(216 201 143 / 0.7)" />
+				<linearGradient id="hull" x1="0" y1="40" x2="0" y2="62" gradientUnits="userSpaceOnUse">
+					<stop offset="0" stop-color="#1f5566" />
+					<stop offset="0.35" stop-color="#123c4b" />
+					<stop offset="1" stop-color="#082430" />
+				</linearGradient>
+				<linearGradient id="shade" x1="0" y1="60" x2="0" y2="300" gradientUnits="userSpaceOnUse">
+					<stop offset="0" stop-color="#05202b" stop-opacity="0.38" />
+					<stop offset="1" stop-color="#05202b" stop-opacity="0" />
+				</linearGradient>
+				<filter id="shade-soft" x="-40%" y="-10%" width="180%" height="120%">
+					<feGaussianBlur stdDeviation="9" />
+				</filter>
+				<linearGradient id="mirror" x1="0" y1="40" x2="0" y2="24" gradientUnits="userSpaceOnUse">
+					<stop offset="0" stop-color="white" stop-opacity="0.2" />
+					<stop offset="1" stop-color="white" stop-opacity="0" />
+				</linearGradient>
+				<mask id="mirror-fade">
+					<rect x="0" y="0" width="240" height="40" fill="url(#mirror)" />
+				</mask>
+				<linearGradient id="rope" x1="0" y1="44" x2="0" y2="760" gradientUnits="userSpaceOnUse">
+					<stop offset="0" stop-color="rgb(216 201 143 / 0.75)" />
 					<stop offset="1" stop-color="rgb(216 201 143 / 0)" />
 				</linearGradient>
+				<filter id="water-soft" x="-5%" y="-20%" width="110%" height="140%">
+					<feGaussianBlur stdDeviation="0.45" />
+				</filter>
+				<g id="hull-shape">
+					<!-- Transom at the stern (left), a long keel, the bow rising to the waterline. -->
+					<path d="M16 40 L226 40 C219 50 205 60 180 64 Q124 70 62 67 Q30 65 19 56 Z" />
+				</g>
 			</defs>
-			<line x1="196" y1="40" x2="196" y2="700" stroke="url(#rope)" stroke-width="1.2" />
+			<!-- Shadow: a column of darker water below the hull, along the slant of the rays. -->
+			<path d="M30 62 L180 64 L120 300 L-30 300 Z" fill="url(#shade)" filter="url(#shade-soft)" />
+			<g filter="url(#water-soft)">
+				<g mask="url(#mirror-fade)">
+					<use href="#hull-shape" fill="#0f3a49" transform="matrix(1 0 0 -0.55 0 62)" />
+				</g>
+				<use href="#hull-shape" fill="url(#hull)" />
+				<!-- The surface where it meets the hull: a bright seam between boat and reflection. -->
+				<path d="M8 40 L232 40" stroke="#e6fbff" stroke-opacity="0.55" stroke-width="0.9" />
+				<!-- Boot stripe catching the light at the waterline, and the keel. -->
+				<path d="M18 41.6 L221 41.6" stroke="#5fa9ba" stroke-opacity="0.35" stroke-width="1" />
+				<path d="M46 66.4 Q120 70.4 180 64.2" stroke="#041a23" stroke-width="1.8" fill="none" />
+				<!-- Chine: where the flat bottom meets the topsides, catching a little light. -->
+				<path
+					d="M24 50 Q110 55 214 46"
+					stroke="#2c6c7e"
+					stroke-opacity="0.45"
+					stroke-width="0.8"
+					fill="none"
+				/>
+				<!-- Rudder and propeller under the stern. -->
+				<path d="M26 58 L33 59.5 L32 75 L25 73.5 Z" fill="#0a2b37" />
+				<path d="M34 65 L50 66" stroke="#0a2b37" stroke-width="1.5" />
+				<ellipse cx="38" cy="65.5" rx="1.4" ry="4.6" fill="#0d3240" />
+				<!-- Swim ladder hanging off the stern. -->
+				<g stroke="#2a6274" stroke-width="0.9" stroke-linecap="round">
+					<path d="M9 38 L9 76 M15 38 L15 76" />
+					<path d="M9 48 L15 48 M9 56 L15 56 M9 64 L15 64 M9 72 L15 72" />
+				</g>
+			</g>
+			<!-- The anchor line, leaving the bow at a slight angle. -->
+			<path d="M216 47 L248 760" stroke="url(#rope)" stroke-width="1.1" fill="none" />
 		</svg>
 	</div>
 	<div
@@ -616,16 +674,20 @@
 		}
 	}
 	.boat {
+		/* Sized by --w; the waterline (y = 40 of the 240 × 120 viewBox) sits on the
+		   surface highlight, which is 30 px above 70 % of the surface band (23.8vh). */
+		--w: min(34vw, 360px);
 		position: absolute;
-		top: calc(34vh * 0.62);
-		left: 58%;
-		width: min(38vw, 380px);
+		top: calc(23.8vh - 30px - var(--w) * 40 / 240);
+		left: 56%;
+		width: var(--w);
 		overflow: visible;
-		animation: bob 4.5s ease-in-out infinite;
+		transform-origin: 50% 33%;
+		animation: bob 5.5s ease-in-out infinite;
 	}
 	@keyframes bob {
 		50% {
-			transform: translateY(5px) rotate(0.8deg);
+			transform: translateY(1.5px) rotate(0.5deg);
 		}
 	}
 	.intro {
@@ -1213,8 +1275,8 @@
 			grid-template-columns: 1fr;
 		}
 		.boat {
-			left: 40%;
-			width: 60vw;
+			--w: 62vw;
+			left: 34%;
 		}
 	}
 
