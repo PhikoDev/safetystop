@@ -20,7 +20,13 @@
 	let frames = 0;
 	let warmup = 2; // ignore shader compilation and model uploads right after start
 
+	// Dev only: scripts taking stills (README, landing page) set this before the page loads,
+	// so slow captures don't drop the quality mid-shoot.
+	const holdQuality =
+		import.meta.env.DEV && (window as { __holdQuality?: boolean }).__holdQuality === true;
+
 	useTask((delta) => {
+		if (holdQuality) return;
 		if (warmup > 0) {
 			warmup -= delta;
 			return;

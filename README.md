@@ -18,7 +18,7 @@ and it's also where I learned C# and .NET properly: the backend's comments expla
 
 | | |
 |---|---|
-| ![A ruined Greek temple on a stepped platform](docs/media/temple.jpg) | ![A day octopus and a grouper beside fallen masonry](docs/media/octopus.jpg) |
+| ![A ruined Greek temple on a stepped platform](docs/media/temple.jpg) | ![A day octopus beside fallen masonry and Neptune grass](docs/media/octopus.jpg) |
 | The temple on the high ground: modelled in code, decayed differently on every reef. | 19 species, each with its own behaviour. Rush a shy octopus and it hides. |
 | ![The dive boat seen from below through the water surface](docs/media/boat.jpg) | ![The ribs of an ancient ship among scattered amphorae](docs/media/wreck.jpg) |
 | Follow the anchor line up to the boat; the surface is shaded from the optics (Snell's window). | An ancient merchant wreck with its cargo of amphorae, and a modern one nearby. |
