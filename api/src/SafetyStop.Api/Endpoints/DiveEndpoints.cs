@@ -60,7 +60,7 @@ public static class DiveEndpoints
             RulesVersion = log.RulesVersion,
             ChallengeDate = log.Challenge,
             Score = score.Total,
-            ScoreDetails = new ScoreDetails(score.PhotoTotal, score.AscentPenalty, score.StopAdjustment, score.OutOfAirPenalty, score.LogbookBonus),
+            ScoreDetails = new ScoreDetails(score.PhotoTotal, score.AscentPenalty, score.StopAdjustment, score.OutOfAirPenalty, score.LogbookBonus, score.QuizBonus),
             DurationMs = final.TMs,
             MaxDepthCm = final.MaxDepthCm,
             EndReason = final.EndReason!.Value,

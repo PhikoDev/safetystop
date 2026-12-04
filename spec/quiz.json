@@ -1,0 +1,237 @@
+{
+  "$comment": "The safety-stop quiz (RULES.md § Safety-stop quiz). Shared by the client, the server and the reference implementation. A question with a speciesId may only be asked after an accepted, scoring photo of that species; questions without one are about diving itself. `answer` is the index of the correct choice. Append new questions; never change an id's meaning.",
+  "questions": [
+    {
+      "id": "bluestripe-snapper-hawaii",
+      "speciesId": "bluestripe-snapper",
+      "question": "The bluestripe snapper was introduced to one place in the 1950s, where it's now one of the most common fish. Where?",
+      "choices": ["The Mediterranean", "Hawaii", "The Caribbean"],
+      "answer": 1,
+      "explain": "It was released in Hawaii in the 1950s and spread across the islands."
+    },
+    {
+      "id": "blue-green-chromis-cover",
+      "speciesId": "blue-green-chromis",
+      "question": "What does a cloud of blue-green chromis do the moment a threat appears?",
+      "choices": ["Dives into the branching coral", "Scatters into open water", "Buries itself in the sand"],
+      "answer": 0,
+      "explain": "The coral branches are their shelter: the whole cloud drops into them at once."
+    },
+    {
+      "id": "bigeye-trevally-night",
+      "speciesId": "bigeye-trevally",
+      "question": "Bigeye trevallies circle in big schools by day. What happens at night?",
+      "choices": ["They sleep in the coral", "The school breaks up and they hunt alone", "They migrate to the surface"],
+      "answer": 1,
+      "explain": "The school is for daytime safety; at night each trevally hunts on its own."
+    },
+    {
+      "id": "green-sea-turtle-name",
+      "speciesId": "green-sea-turtle",
+      "question": "Why is the green sea turtle called green?",
+      "choices": ["Its shell is green", "Algae grow on its shell", "Its body fat is greenish"],
+      "answer": 2,
+      "explain": "Its fat turns greenish from an adult diet of seagrass and algae; the shell is brown."
+    },
+    {
+      "id": "hawksbill-turtle-diet",
+      "speciesId": "hawksbill-turtle",
+      "question": "What does the hawksbill turtle mostly eat?",
+      "choices": ["Sponges, many of them toxic", "Seagrass", "Jellyfish only"],
+      "answer": 0,
+      "explain": "Its narrow, bird-like beak reaches into crevices for sponges that most animals can't eat."
+    },
+    {
+      "id": "day-octopus-camouflage",
+      "speciesId": "day-octopus",
+      "question": "How does the day octopus vanish against the reef?",
+      "choices": ["It squirts ink and swims away", "It changes colour and skin texture", "It hides inside a shell"],
+      "answer": 1,
+      "explain": "In a fraction of a second it matches both the colour and the bumpy texture of the rock."
+    },
+    {
+      "id": "reef-manta-ray-id",
+      "speciesId": "reef-manta-ray",
+      "question": "How do researchers tell individual manta rays apart?",
+      "choices": ["By the spots on their belly", "By the length of their tail", "By their size"],
+      "answer": 0,
+      "explain": "Every manta's belly spots are unique, like a fingerprint; divers' photos help track them."
+    },
+    {
+      "id": "spotted-eagle-ray-food",
+      "speciesId": "spotted-eagle-ray",
+      "question": "What does the spotted eagle ray dig out of the sand?",
+      "choices": ["Sea urchins", "Small fish", "Clams and snails"],
+      "answer": 2,
+      "explain": "It digs with its duck-bill snout and crushes the shells with plate-like teeth."
+    },
+    {
+      "id": "threadfin-butterflyfish-spot",
+      "speciesId": "threadfin-butterflyfish",
+      "question": "What is the dark spot near a butterflyfish's tail for?",
+      "choices": ["Attracting a mate", "Confusing predators about which end is the head", "Storing fat"],
+      "answer": 1,
+      "explain": "A predator aiming for the false eye strikes the wrong end, and the fish darts away."
+    },
+    {
+      "id": "brown-marbled-grouper-sex",
+      "speciesId": "brown-marbled-grouper",
+      "question": "The brown-marbled grouper starts life as a female. What can happen later?",
+      "choices": ["It can change to male", "It splits in two", "Nothing: it stays female"],
+      "answer": 0,
+      "explain": "Many groupers change sex as they grow, from female to male."
+    },
+    {
+      "id": "great-barracuda-divers",
+      "speciesId": "great-barracuda",
+      "question": "A great barracuda shadows you at a distance. What is it most likely doing?",
+      "choices": ["Getting ready to attack", "Guarding eggs", "Just being curious"],
+      "answer": 2,
+      "explain": "Barracudas are curious rather than dangerous: they often follow divers and hold still."
+    },
+    {
+      "id": "giant-moray-gaping",
+      "speciesId": "giant-moray",
+      "question": "Why does a giant moray keep opening and closing its mouth?",
+      "choices": ["To pump water over its gills", "To threaten you", "To clean its teeth"],
+      "answer": 0,
+      "explain": "It's breathing: the gaping pumps water over its gills. It isn't a threat."
+    },
+    {
+      "id": "spotted-reef-crab-night",
+      "speciesId": "spotted-reef-crab",
+      "question": "When does the spotted reef crab forage?",
+      "choices": ["At midday", "At night", "Only during storms"],
+      "answer": 1,
+      "explain": "It hides in crevices by day and comes out at night."
+    },
+    {
+      "id": "giant-clam-algae",
+      "speciesId": "giant-clam",
+      "question": "How do algae help the giant clam?",
+      "choices": ["They clean its shell", "They hide it from predators", "They share sugars from photosynthesis"],
+      "answer": 2,
+      "explain": "Algae living in its colourful mantle photosynthesise and share their sugars with the clam."
+    },
+    {
+      "id": "magnificent-sea-anemone-clownfish",
+      "speciesId": "magnificent-sea-anemone",
+      "question": "What protects clownfish from the anemone's stinging tentacles?",
+      "choices": ["Thick scales", "A special coat of mucus", "Speed"],
+      "answer": 1,
+      "explain": "Their mucus coat keeps the tentacles from firing, so the anemone becomes a safe home."
+    },
+    {
+      "id": "red-knobbed-sea-star-feeding",
+      "speciesId": "red-knobbed-sea-star",
+      "question": "How does a red-knobbed sea star eat?",
+      "choices": ["It pushes its stomach out and digests prey outside its body", "It filters the water", "It chews with five jaws"],
+      "answer": 0,
+      "explain": "Its stomach comes out through its mouth and digests the prey in place."
+    },
+    {
+      "id": "long-spined-sea-urchin-reef",
+      "speciesId": "long-spined-sea-urchin",
+      "question": "How does the long-spined sea urchin help the reef?",
+      "choices": ["It eats coral-killing starfish", "Its spines shelter baby turtles", "It grazes algae that would smother young corals"],
+      "answer": 2,
+      "explain": "By grazing algae it keeps space clear for young corals to grow."
+    },
+    {
+      "id": "moon-jellyfish-rings",
+      "speciesId": "moon-jellyfish",
+      "question": "What are the four rings you can see through a moon jellyfish's bell?",
+      "choices": ["Its eyes", "Its reproductive organs", "Its brain"],
+      "answer": 1,
+      "explain": "They're its reproductive organs. A moon jellyfish has no brain, heart or bones."
+    },
+    {
+      "id": "whitetip-reef-shark-resting",
+      "speciesId": "whitetip-reef-shark",
+      "question": "How can a whitetip reef shark rest on the bottom without suffocating?",
+      "choices": ["It holds its breath", "It pumps water over its gills", "It breathes air at the surface first"],
+      "answer": 1,
+      "explain": "Unlike sharks that must keep swimming, it can pump water over its gills while lying still."
+    },
+    {
+      "id": "pressure-10m",
+      "speciesId": null,
+      "question": "How much pressure is there at 10 metres?",
+      "choices": ["1 bar", "2 bar", "10 bar"],
+      "answer": 1,
+      "explain": "1 bar of air at the surface, plus 1 bar for every 10 metres of water."
+    },
+    {
+      "id": "air-at-depth",
+      "speciesId": null,
+      "question": "At 20 m (3 bar), how fast does a cylinder empty compared with the surface?",
+      "choices": ["The same", "Twice as fast", "Three times as fast"],
+      "answer": 2,
+      "explain": "Each breath is three times as dense at 3 bar, so it takes three times the air."
+    },
+    {
+      "id": "safety-stop-depth",
+      "speciesId": null,
+      "question": "Where do divers make their safety stop?",
+      "choices": ["About 5 m, for 3 minutes", "About 15 m, for 1 minute", "At the surface, for 5 minutes"],
+      "answer": 0,
+      "explain": "Three minutes around 5 m, the stop you're making right now."
+    },
+    {
+      "id": "safety-stop-why",
+      "speciesId": null,
+      "question": "Why make a safety stop near the surface?",
+      "choices": ["To save air", "To let your body release extra nitrogen", "To warm up"],
+      "answer": 1,
+      "explain": "Nitrogen absorbed at depth leaves your body slowly; a few calm minutes let it go before the surface."
+    },
+    {
+      "id": "biggest-pressure-change",
+      "speciesId": null,
+      "question": "Where is the biggest relative change in pressure during an ascent?",
+      "choices": ["From 30 m to 20 m", "From 20 m to 10 m", "From 10 m to the surface"],
+      "answer": 2,
+      "explain": "From 10 m (2 bar) to the surface (1 bar) the pressure halves: the biggest change of all."
+    },
+    {
+      "id": "ascent-rate",
+      "speciesId": null,
+      "question": "How fast should a diver ascend?",
+      "choices": ["As fast as possible", "About 9 m per minute or slower", "About 30 m per minute"],
+      "answer": 1,
+      "explain": "Dive computers warn above about 9 m/min: slow enough for nitrogen to leave safely."
+    },
+    {
+      "id": "decompression-sickness",
+      "speciesId": null,
+      "question": "What causes decompression sickness?",
+      "choices": ["Nitrogen forming bubbles in the body", "Cold water", "Running out of air"],
+      "answer": 0,
+      "explain": "Rise too fast and dissolved nitrogen forms bubbles, like opening a shaken bottle."
+    },
+    {
+      "id": "air-reserve",
+      "speciesId": null,
+      "question": "Why do divers surface with air still in the cylinder?",
+      "choices": ["Empty cylinders can't be refilled", "It's a reserve for the ascent and emergencies", "To float better"],
+      "answer": 1,
+      "explain": "A reserve, typically 50 bar, covers a slow ascent, the stop and anything unexpected."
+    },
+    {
+      "id": "colour-at-depth",
+      "speciesId": null,
+      "question": "Which colour does water absorb first as you go deeper?",
+      "choices": ["Blue", "Green", "Red"],
+      "answer": 2,
+      "explain": "Red goes first, then orange and yellow: that's why a strobe brings colours back."
+    },
+    {
+      "id": "touching-wildlife",
+      "speciesId": null,
+      "question": "Why shouldn't divers touch corals or animals?",
+      "choices": ["It can injure them and spread disease", "They're slippery", "It scares other divers"],
+      "answer": 0,
+      "explain": "A touch can damage coral tissue, strip a fish's protective mucus or spread disease."
+    }
+  ]
+}

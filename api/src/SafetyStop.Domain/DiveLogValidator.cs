@@ -5,6 +5,7 @@ public sealed record DiveClaims(int Score, int AscentViolations, double AirBar, 
 
 /// <summary>The compact dive log a client submits when a dive ends.</summary>
 /// <param name="Challenge">The daily challenge this dive was for, if any (checked by the API, which owns the clock).</param>
+/// <param name="Quiz">The safety-stop quiz answers, in the order given (none when absent).</param>
 public sealed record DiveLog(
     int RulesVersion,
     uint Seed,
@@ -12,7 +13,8 @@ public sealed record DiveLog(
     IReadOnlyList<int> SamplesCm,
     IReadOnlyList<PhotoEvent> Photos,
     DiveClaims Claimed,
-    DateOnly? Challenge = null);
+    DateOnly? Challenge = null,
+    IReadOnlyList<QuizAnswer>? Quiz = null);
 
 /// <summary>Stable, machine-readable rejection reasons (spec/RULES.md § Dive-log validation).</summary>
 /// <remarks>Serialized camelCase ("impossibleDepthChange"); the client maps them to messages.</remarks>
@@ -34,6 +36,11 @@ public enum ValidationCode
     UnknownInstance,
     SpeciesMismatch,
     CreatureNotPresent,
+    TooManyAnswers,
+    InvalidAnswer,
+    RepeatedQuestion,
+    AnswerOutsideStop,
+    QuestionNotEarned,
     AscentViolationsMismatch,
     AirMismatch,
     EndReasonMismatch,
@@ -43,7 +50,7 @@ public enum ValidationCode
     InvalidChallenge,
 }
 
-/// <param name="At">Index of the first offending sample or photo, where that applies.</param>
+/// <param name="At">Index of the first offending sample, photo or quiz answer, where that applies.</param>
 public sealed record ValidationError(ValidationCode Code, int? At = null);
 
 /// <param name="Final">The replayed dive, when the samples could be replayed.</param>
@@ -112,16 +119,30 @@ public static class DiveLogValidator
             photosValid &= codes.Count == 0;
         }
 
-        // 5. Claims
+        // 5. Quiz. Which species were photographed depends on the photos, so the
+        // "earned" check only runs when they're all valid.
+        var quiz = log.Quiz ?? [];
+        int? stopStartMs = history.FirstOrDefault(h => h.StopElapsedMs > 0)?.TMs;
+        int doneMs = history.FirstOrDefault(h => h.StopCompleted)?.TMs ?? final.TMs;
+        var loggedAt = photosValid ? FirstScoringPhoto(log.Photos, final) : null;
+        var quizValid = true;
+        for (var i = 0; i < quiz.Count; i++)
+        {
+            var codes = CheckAnswer(quiz[i], i, quiz, stopStartMs, doneMs, loggedAt);
+            foreach (var code in codes) errors.Add(code, i);
+            quizValid &= codes.Count == 0;
+        }
+
+        // 6. Claims
         var claimed = log.Claimed;
         if (claimed.AscentViolations != final.AscentViolations) errors.Add(ValidationCode.AscentViolationsMismatch);
         if (Math.Abs(claimed.AirBar - final.AirBar) > v.AirToleranceBar) errors.Add(ValidationCode.AirMismatch);
         if (claimed.EndReason != final.EndReason) errors.Add(ValidationCode.EndReasonMismatch);
 
         ScoreBreakdown? score = null;
-        if (photosValid)
+        if (photosValid && quizValid)
         {
-            score = Scoring.ScoreDive(log.Photos, final, SpawnTable.ReefSpecies(log.Seed));
+            score = Scoring.ScoreDive(log.Photos, final, SpawnTable.ReefSpecies(log.Seed), quiz);
             if (claimed.Score != score.Total) errors.Add(ValidationCode.ScoreMismatch);
         }
 
@@ -149,6 +170,35 @@ public static class DiveLogValidator
             codes.Add(ValidationCode.CreatureNotPresent);
 
         return codes;
+    }
+
+    private static List<ValidationCode> CheckAnswer(
+        QuizAnswer a, int index, IReadOnlyList<QuizAnswer> all, int? stopStartMs, int doneMs,
+        Dictionary<string, int>? loggedAt)
+    {
+        var codes = new List<ValidationCode>();
+        if (index >= Rules.Current.Quiz.MaxAnswers) codes.Add(ValidationCode.TooManyAnswers);
+
+        // TryGetValue: lookup and existence in one call (TS: map.get + undefined check).
+        var known = QuizBank.ById.TryGetValue(a.QuestionId, out var q);
+        if (!known || a.Choice < 0 || a.Choice >= q!.Choices.Count) codes.Add(ValidationCode.InvalidAnswer);
+        if (all.Take(index).Any(e => e.QuestionId == a.QuestionId)) codes.Add(ValidationCode.RepeatedQuestion);
+        if (stopStartMs is not { } start || a.TMs < start || a.TMs > doneMs) codes.Add(ValidationCode.AnswerOutsideStop);
+
+        if (known && q!.SpeciesId is { } speciesId && loggedAt is not null
+            && (!loggedAt.TryGetValue(speciesId, out var t) || t > a.TMs))
+            codes.Add(ValidationCode.QuestionNotEarned);
+        return codes;
+    }
+
+    /// <summary>Species → time of its first accepted photo worth more than 0 points.</summary>
+    private static Dictionary<string, int> FirstScoringPhoto(IReadOnlyList<PhotoEvent> photos, DiveState final)
+    {
+        var results = Scoring.ScoreDive(photos, final, []).Photos;
+        var first = new Dictionary<string, int>();
+        for (var i = 0; i < photos.Count; i++)
+            if (results[i].Accepted && results[i].Points > 0) first.TryAdd(photos[i].SpeciesId, photos[i].TMs);
+        return first;
     }
 
     /// <summary>When each spawn-table instance was on the reef, for one replayed dive.</summary>

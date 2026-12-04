@@ -10,7 +10,8 @@ public class ScoringTests
         : IDiveOutcome;
 
     public sealed record ScoringCase(
-        string Name, IReadOnlyList<PhotoEvent> Photos, Outcome Dive, IReadOnlyList<string> ReefSpecies, ScoreBreakdown Expect);
+        string Name, IReadOnlyList<PhotoEvent> Photos, Outcome Dive, IReadOnlyList<string> ReefSpecies,
+        IReadOnlyList<QuizAnswer> Quiz, ScoreBreakdown Expect);
 
     public sealed record ScoringFixture(IReadOnlyList<ScoringCase> Cases);
 
@@ -24,7 +25,7 @@ public class ScoringTests
     {
         var c = Fixture.Cases.Single(x => x.Name == name);
 
-        var actual = Scoring.ScoreDive(c.Photos, c.Dive, c.ReefSpecies);
+        var actual = Scoring.ScoreDive(c.Photos, c.Dive, c.ReefSpecies, c.Quiz);
 
         // Deep structural comparison (lists included), like Vitest's toEqual.
         Assert.Equivalent(c.Expect, actual, strict: true);

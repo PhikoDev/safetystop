@@ -1,6 +1,6 @@
 {
   "$comment": "Single source of truth for tunable rules. Read by web/src/lib/sim and SafetyStop.Domain. See RULES.md.",
-  "version": 7,
+  "version": 8,
   "time": {
     "gameSecondsPerRealSecond": 6,
     "sampleIntervalGameMs": 3000
@@ -50,6 +50,10 @@
     "logbookCompleteBonus": 150,
     "speedParGameMs": 2700000,
     "speedBonusPerGameMinute": 10
+  },
+  "quiz": {
+    "maxAnswers": 3,
+    "correctBonus": 20
   },
   "spawns": {
     "seedXor": 1540483477,

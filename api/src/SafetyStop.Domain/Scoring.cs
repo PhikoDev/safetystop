@@ -21,6 +21,7 @@ public sealed record ScoreBreakdown(
     int AscentPenalty,
     int StopAdjustment,
     int LogbookBonus,
+    int QuizBonus,
     int OutOfAirPenalty,
     int Total);
 
@@ -56,7 +57,9 @@ public static class Scoring
     }
 
     /// <param name="reef">The reef's logbook (<see cref="SpawnTable.ReefSpecies"/>): the species that count toward the logbook bonus.</param>
-    public static ScoreBreakdown ScoreDive(IEnumerable<PhotoEvent> photos, IDiveOutcome dive, IReadOnlyList<string> reef)
+    /// <param name="quiz">The safety-stop quiz answers; only correct ones count.</param>
+    public static ScoreBreakdown ScoreDive(
+        IEnumerable<PhotoEvent> photos, IDiveOutcome dive, IReadOnlyList<string> reef, IReadOnlyList<QuizAnswer>? quiz = null)
     {
         var sc = Rules.Current.Score;
         var perPhoto = new List<PhotoResult>();
@@ -88,9 +91,10 @@ public static class Scoring
             // Integer division truncates toward zero like Math.trunc; Math.Max floors it at 0.
             ? sc.LogbookCompleteBonus + sc.SpeedBonusPerGameMinute * Math.Max(0, (sc.SpeedParGameMs - dive.TMs) / 60000)
             : 0;
-        int subtotal = Math.Max(0, photoTotal - ascentPenalty + stopAdjustment + logbookBonus);
+        int quizBonus = Rules.Current.Quiz.CorrectBonus * (quiz ?? []).Count(QuizBank.IsCorrect);
+        int subtotal = Math.Max(0, photoTotal - ascentPenalty + stopAdjustment + logbookBonus + quizBonus);
         int total = dive.EndReason == EndReason.OutOfAir ? subtotal / sc.OutOfAirDivisor : subtotal;
 
-        return new ScoreBreakdown(perPhoto, photoTotal, ascentPenalty, stopAdjustment, logbookBonus, subtotal - total, total);
+        return new ScoreBreakdown(perPhoto, photoTotal, ascentPenalty, stopAdjustment, logbookBonus, quizBonus, subtotal - total, total);
     }
 }

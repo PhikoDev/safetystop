@@ -25,9 +25,16 @@ describe('dive log (spec/fixtures/validation)', () => {
 		'the client claims what the server computes: %s',
 		(_, c) => {
 			const dive = replay(c.log.samplesCm);
-			const score = scoreDive(c.log.photos, dive, reefSpecies(c.log.seed));
+			const score = scoreDive(c.log.photos, dive, reefSpecies(c.log.seed), c.log.quiz);
 			const log = buildDiveLog(
-				{ seed: c.log.seed, samplesCm: c.log.samplesCm, photos: c.log.photos, dive, score },
+				{
+					seed: c.log.seed,
+					samplesCm: c.log.samplesCm,
+					photos: c.log.photos,
+					quiz: c.log.quiz,
+					dive,
+					score
+				},
 				c.log.handle
 			);
 

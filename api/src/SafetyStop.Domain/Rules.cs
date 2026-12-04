@@ -40,6 +40,8 @@ public sealed record ScoreRules(
     int SpeedParGameMs,
     int SpeedBonusPerGameMinute);
 
+public sealed record QuizRules(int MaxAnswers, int CorrectBonus);
+
 /// <summary>A reef regular: <c>{Prefix}-0</c> … <c>{Prefix}-{Count-1}</c>, always present.</summary>
 public sealed record ResidentRule(string Prefix, string SpeciesId, int Count);
 
@@ -86,6 +88,7 @@ public sealed record Rules(
     SurfaceRules Surface,
     PhotoRules Photo,
     ScoreRules Score,
+    QuizRules Quiz,
     SpawnRules Spawns,
     ValidationRules Validation,
     DailyRules Daily)

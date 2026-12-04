@@ -6,6 +6,7 @@
 import { RULES } from './constants';
 import type { DiveState, EndReason } from './dive';
 import type { PhotoEvent, ScoreBreakdown } from './scoring';
+import type { QuizAnswer } from './quiz';
 
 export interface DiveLog {
 	rulesVersion: number;
@@ -13,6 +14,8 @@ export interface DiveLog {
 	handle: string;
 	samplesCm: number[];
 	photos: PhotoEvent[];
+	/** Safety-stop quiz answers, in the order given. */
+	quiz: QuizAnswer[];
 	claimed: {
 		score: number;
 		ascentViolations: number;
@@ -28,6 +31,7 @@ export interface DiveRecord {
 	challenge?: string | null;
 	samplesCm: readonly number[];
 	photos: readonly PhotoEvent[];
+	quiz?: readonly QuizAnswer[];
 	dive: DiveState;
 	score: ScoreBreakdown;
 }
@@ -39,6 +43,7 @@ export function buildDiveLog(record: DiveRecord, handle: string): DiveLog {
 		handle,
 		samplesCm: [...record.samplesCm],
 		photos: [...record.photos],
+		quiz: [...(record.quiz ?? [])],
 		claimed: {
 			score: record.score.total,
 			ascentViolations: record.dive.ascentViolations,
@@ -70,6 +75,11 @@ export const REJECTION_MESSAGES: Record<string, string> = {
 	ascentViolationsMismatch: "The fast ascents in the profile don't match the score.",
 	airMismatch: "The air used doesn't match the depth profile.",
 	endReasonMismatch: "The way the dive ended doesn't match the profile.",
+	tooManyAnswers: 'The log has more quiz answers than the quiz asks.',
+	invalidAnswer: "A quiz answer doesn't match any question.",
+	repeatedQuestion: 'A quiz question was answered twice.',
+	answerOutsideStop: 'A quiz answer was given outside the safety stop.',
+	questionNotEarned: "A quiz question was about an animal you didn't photograph.",
 	scoreMismatch: "The score doesn't match the photos and the profile.",
 	invalidChallenge: "That daily challenge has closed. Today's reef is a new one."
 };

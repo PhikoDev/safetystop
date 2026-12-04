@@ -3,6 +3,7 @@ import { createDive, inStopBand, step, type DiveState } from '#lib/sim/dive.ts';
 import { GAME_MS_PER_REAL_MS, RULES, SAMPLE_MS } from '#lib/sim/constants.ts';
 import { gradePhoto, scoreDive, type PhotoEvent, type PhotoGrade } from '#lib/sim/scoring.ts';
 import { reefSpecies } from '#lib/sim/spawns.ts';
+import { isCorrect, type QuizAnswer } from '#lib/sim/quiz.ts';
 
 export type SessionStatus = 'ready' | 'diving' | 'paused' | 'ended';
 
@@ -60,7 +61,9 @@ export class DiveSession {
 		return (this.#reef ??= reefSpecies(this.seed));
 	}
 	#reef: readonly string[] | undefined;
-	score = $derived(scoreDive(this.photos, this.dive, this.reef));
+	/** Safety-stop quiz answers (spec/RULES.md § Safety-stop quiz). */
+	quiz = $state.raw<QuizAnswer[]>([]);
+	score = $derived(scoreDive(this.photos, this.dive, this.reef, this.quiz));
 	/** Species with a photo that scores: the logbook so far. */
 	logged = $derived(this.photos.filter((p) => gradePhoto(p).points > 0).map((p) => p.speciesId));
 	/** Exposures left on the roll: every shutter press uses one, misses included. */
@@ -145,6 +148,28 @@ export class DiveSession {
 			this.shotsLeft > 0 &&
 			this.gameTimeMs - this.#lastShutterMs >= RULES.photo.recycleGameMs
 		);
+	}
+
+	/**
+	 * The quiz is open from the moment the stop timer starts until the stop is complete,
+	 * the window the server accepts answers in, while answers are left.
+	 */
+	get quizOpen() {
+		const d = this.dive;
+		return (
+			this.status === 'diving' &&
+			d.stopElapsedMs > 0 &&
+			!d.stopCompleted &&
+			this.quiz.length < RULES.quiz.maxAnswers
+		);
+	}
+
+	/** Records an answer; returns whether it was right, or null if it can't be given now. */
+	answerQuiz(questionId: string, choice: number): boolean | null {
+		if (!this.quizOpen || this.quiz.some((a) => a.questionId === questionId)) return null;
+		const answer: QuizAnswer = { tMs: this.gameTimeMs, questionId, choice };
+		this.quiz = [...this.quiz, answer];
+		return isCorrect(answer);
 	}
 
 	/** Fires the shutter; returns the shot, or null if the strobe is still recycling. */

@@ -32,6 +32,7 @@
 				challenge: session.challenge,
 				samplesCm: session.samplesCm,
 				photos: session.photos,
+				quiz: session.quiz,
 				dive: session.dive,
 				score: session.score
 			},

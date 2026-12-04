@@ -10,6 +10,7 @@
     <EmbeddedResource Include="..\..\..\spec\constants.json" LogicalName="constants.json" />
     <EmbeddedResource Include="..\..\..\spec\species.json" LogicalName="species.json" />
     <EmbeddedResource Include="..\..\..\spec\handles.json" LogicalName="handles.json" />
+    <EmbeddedResource Include="..\..\..\spec\quiz.json" LogicalName="quiz.json" />
   </ItemGroup>
 
 </Project>

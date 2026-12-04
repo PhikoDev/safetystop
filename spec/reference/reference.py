@@ -17,6 +17,7 @@ from pathlib import Path
 SPEC = Path(__file__).resolve().parent.parent
 C = json.loads((SPEC / "constants.json").read_text())
 SPECIES = {s["id"]: s for s in json.loads((SPEC / "species.json").read_text())["species"]}
+QUIZ = {q["id"]: q for q in json.loads((SPEC / "quiz.json").read_text())["questions"]}
 U32 = 0xFFFFFFFF
 
 
@@ -174,7 +175,12 @@ def reef_species(seed: int):
     return out
 
 
-def score_dive(photos, dive, reef):
+def quiz_correct(a) -> bool:
+    q = QUIZ.get(a["questionId"])
+    return q is not None and a["choice"] == q["answer"]
+
+
+def score_dive(photos, dive, reef, quiz=()):
     sc = C["score"]
     per_photo, best, last_t, logged = [], {}, None, set()
     for e in photos:
@@ -200,10 +206,12 @@ def score_dive(photos, dive, reef):
         logbook_bonus = sc["logbookCompleteBonus"] + sc["speedBonusPerGameMinute"] * minutes_early
     else:
         logbook_bonus = 0
-    subtotal = max(0, photo_total - ascent_penalty + stop_adj + logbook_bonus)
+    quiz_bonus = C["quiz"]["correctBonus"] * sum(1 for a in quiz if quiz_correct(a))
+    subtotal = max(0, photo_total - ascent_penalty + stop_adj + logbook_bonus + quiz_bonus)
     total = trunc_div(subtotal, sc["outOfAirDivisor"]) if dive["endReason"] == "outOfAir" else subtotal
     return {"photos": per_photo, "photoTotal": photo_total, "ascentPenalty": ascent_penalty,
-            "stopAdjustment": stop_adj, "logbookBonus": logbook_bonus, "outOfAirPenalty": subtotal - total,
+            "stopAdjustment": stop_adj, "logbookBonus": logbook_bonus, "quizBonus": quiz_bonus,
+            "outOfAirPenalty": subtotal - total,
             "total": total}
 
 
@@ -245,6 +253,26 @@ def photo_errors(p, prev, table, end_ms, bonus_ms, done_ms):
     elif entry.get("safetyStopOnly"):
         if bonus_ms is None or not (bonus_ms <= p["tMs"] < done_ms + sp["eagleRayPassMs"] + tol):
             codes.append("creatureNotPresent")
+    return codes
+
+
+def quiz_errors(a, i, earlier, start_ms, done_ms, logged_at):
+    """Codes for one quiz answer, in check order (RULES.md § Dive-log validation, step 5)."""
+    codes = []
+    if i >= C["quiz"]["maxAnswers"]:
+        codes.append("tooManyAnswers")
+    q = QUIZ.get(a["questionId"])
+    if q is None or not (0 <= a["choice"] < len(q["choices"])):
+        codes.append("invalidAnswer")
+    if any(e["questionId"] == a["questionId"] for e in earlier):
+        codes.append("repeatedQuestion")
+    if start_ms is None or not (start_ms <= a["tMs"] <= done_ms):
+        codes.append("answerOutsideStop")
+    # Only checkable when the photos are (their acceptance decides what was photographed).
+    if q is not None and q["speciesId"] is not None and logged_at is not None:
+        t = logged_at.get(q["speciesId"])
+        if t is None or t > a["tMs"]:
+            codes.append("questionNotEarned")
     return codes
 
 
@@ -311,7 +339,23 @@ def validate(log):
             err(code, i)
         photos_ok = photos_ok and not codes
 
-    # 5. Claims
+    # 5. Quiz
+    quiz = log.get("quiz", [])
+    start_ms = next((h["tMs"] for h in history if h["stopElapsedMs"] > 0), None)
+    logged_at = None
+    if photos_ok:
+        logged_at = {}
+        for p, r in zip(log["photos"], score_dive(log["photos"], final, [])["photos"]):
+            if r["accepted"] and r["points"] > 0:
+                logged_at.setdefault(p["speciesId"], p["tMs"])
+    quiz_ok = True
+    for i, a in enumerate(quiz):
+        codes = quiz_errors(a, i, quiz[:i], start_ms, done_ms, logged_at)
+        for code in codes:
+            err(code, i)
+        quiz_ok = quiz_ok and not codes
+
+    # 6. Claims
     c = log["claimed"]
     if c["ascentViolations"] != final["ascentViolations"]:
         err("ascentViolationsMismatch")
@@ -320,8 +364,8 @@ def validate(log):
     if c["endReason"] != final["endReason"]:
         err("endReasonMismatch")
     total = None
-    if photos_ok:
-        total = score_dive(log["photos"], final, reef_species(log["seed"]))["total"]
+    if photos_ok and quiz_ok:
+        total = score_dive(log["photos"], final, reef_species(log["seed"]), quiz)["total"]
         if c["score"] != total:
             err("scoreMismatch")
     return {"errors": errors, "total": total}
@@ -407,10 +451,27 @@ SCORING_CASES += [
          photos=BOTH, reefSpecies=SMALL_REEF,
          dive={"endReason": "outOfAir", "ascentViolations": 0, "stopRequired": True, "stopCompleted": False, "tMs": 600000}),
 ]
+# The safety-stop quiz (RULES.md § Dive score): only correct answers count.
+def answer(t, qid, choice):
+    return {"tMs": t, "questionId": qid, "choice": choice}
+
+
+SCORING_CASES += [
+    dict(name="two correct quiz answers and one wrong earn two quiz bonuses",
+         photos=[photo(0, "turtle-0", "green-sea-turtle", 300, 0)], dive=SURFACED_OK,
+         quiz=[answer(900000, "green-sea-turtle-name", 2), answer(910000, "pressure-10m", 1),
+               answer(920000, "ascent-rate", 0)]),
+    dict(name="running out of air halves the quiz bonus too",
+         photos=[photo(0, "turtle-0", "green-sea-turtle", 300, 0)],
+         dive={"endReason": "outOfAir", "ascentViolations": 0, "stopRequired": True, "stopCompleted": False},
+         quiz=[answer(900000, "pressure-10m", 1)]),
+]
+
 # Every case is scored against a reef and needs the dive's end time; older cases use reef
 # 20261201 (never complete with these few photos) and a 20-minute dive.
 for _c in SCORING_CASES:
     _c.setdefault("reefSpecies", None)
+    _c.setdefault("quiz", [])
     _c["dive"] = {"tMs": 1200000, **_c["dive"]}
 
 SPAWN_SEEDS = [0, 1, 42, 20261201, 20261202, 4294967295]
@@ -441,20 +502,20 @@ def validation_cases():
         photo(bonus_ms + 30000, "eagle-ray-0", "spotted-eagle-ray", 380, 140),
     ]
 
-    def claims(samples_, photos_):
+    def claims(samples_, photos_, quiz_=()):
         final = run_dive(samples_, C["air"]["startBar"])
-        return {"score": score_dive(photos_, final, reef_species(seed))["total"], "ascentViolations": final["ascentViolations"],
+        return {"score": score_dive(photos_, final, reef_species(seed), quiz_)["total"], "ascentViolations": final["ascentViolations"],
                 "airBar": final["airBar"], "endReason": final["endReason"]}
 
     base = {"rulesVersion": C["version"], "seed": seed, "handle": "SilentGrouper42",
-            "samplesCm": samples, "photos": photos, "claimed": claims(samples, photos)}
+            "samplesCm": samples, "photos": photos, "quiz": [], "claimed": claims(samples, photos)}
 
     def case(name, edit=None, reclaim=False):
         log = copy.deepcopy(base)
         if edit:
             edit(log)
         if reclaim:  # tampered consistently: the claims match the tampered log
-            log["claimed"] = claims(log["samplesCm"], log["photos"])
+            log["claimed"] = claims(log["samplesCm"], log["photos"], log["quiz"])
         return {"name": name, "log": log}
 
     def set_photo(i, **kv):
@@ -498,6 +559,17 @@ def validation_cases():
             t += recycle
         shots.sort(key=lambda x: x[0])
         log["photos"] = [photo(tm, e["id"], e["speciesId"], 300, 50) for tm, e in shots]
+
+    # The stop on the base dive: its timer starts on the way up and completes at 5 m.
+    stop_start = next(h["tMs"] for h in history if h["stopElapsedMs"] > 0)
+    stop_done = next(h["tMs"] for h in history if h["stopCompleted"])
+
+    def quiz(*answers):
+        return lambda log: log.update(quiz=[answer(*a) for a in answers])
+
+    # Two right (the turtle was photographed; a diving question), one wrong.
+    GOOD_QUIZ = [(stop_start + 10000, "green-sea-turtle-name", 2), (stop_start + 40000, "pressure-10m", 1),
+                 (stop_start + 70000, "ascent-rate", 0)]
 
     def append_after_surface(log):
         log["samplesCm"] += [30, 30]
@@ -546,6 +618,27 @@ def validation_cases():
         case("a full roll of film is accepted", roll(C["photo"]["maxShots"]), reclaim=True),
         case("more photos than the roll holds", roll(C["photo"]["maxShots"] + 1), reclaim=True),
         case("a complete logbook earns the logbook and speed bonus", full_logbook, reclaim=True),
+        case("quiz answers during the stop earn the quiz bonus", quiz(*GOOD_QUIZ), reclaim=True),
+        case("a quiz answer at the very start and end of the stop counts",
+             quiz((stop_start, "pressure-10m", 1), (stop_done, "safety-stop-depth", 0)), reclaim=True),
+        case("a quiz answer before the stop started", quiz((stop_start - 1, "pressure-10m", 1)), reclaim=True),
+        case("a quiz answer after the stop was completed", quiz((stop_done + 1, "pressure-10m", 1)), reclaim=True),
+        case("a quiz on a dive that skipped the stop",
+             lambda l: (skip_stop(l), quiz((300000, "pressure-10m", 1))(l)), reclaim=True),
+        case("a question about a species that wasn't photographed",
+             quiz((stop_start + 10000, "hawksbill-turtle-diet", 0)), reclaim=True),
+        case("a question about a species photographed but worth nothing",
+             lambda l: (set_photo(1, distanceCm=900)(l), quiz((stop_start + 10000, "green-sea-turtle-name", 2))(l)),
+             reclaim=True),
+        case("the same question twice",
+             quiz((stop_start + 10000, "pressure-10m", 1), (stop_start + 20000, "pressure-10m", 1)), reclaim=True),
+        case("a question that doesn't exist", quiz((stop_start + 10000, "flat-earth", 0)), reclaim=True),
+        case("a choice that doesn't exist", quiz((stop_start + 10000, "pressure-10m", 3)), reclaim=True),
+        case("more answers than the quiz allows",
+             quiz(*GOOD_QUIZ, (stop_start + 90000, "safety-stop-why", 1)), reclaim=True),
+        case("a quiz bonus claimed for a wrong answer",
+             lambda l: (quiz((stop_start + 10000, "pressure-10m", 0))(l),
+                        l["claimed"].update(score=l["claimed"]["score"] + C["quiz"]["correctBonus"]))),
         case("several tamperings are all reported",
              lambda l: (l.update(handle="Hacker99"), set_photo(4, tMs=100000)(l),
                         l["claimed"].update(score=9999, airBar=200.0)), reclaim=False),
@@ -577,7 +670,7 @@ def build():
             c["reefSpecies"] = reef_species(20261201)
     files["scoring/cases.json"] = {
         "description": "Photo and dive scoring (RULES.md § Photo scoring, § Dive score), generated by spec/reference/reference.py.",
-        "cases": [{**c, "expect": score_dive(c["photos"], c["dive"], c["reefSpecies"])} for c in SCORING_CASES],
+        "cases": [{**c, "expect": score_dive(c["photos"], c["dive"], c["reefSpecies"], c["quiz"])} for c in SCORING_CASES],
     }
     files["daily/seeds.json"] = {
         "description": "Daily challenge seeds (RULES.md § Daily challenge), generated by spec/reference/reference.py.",

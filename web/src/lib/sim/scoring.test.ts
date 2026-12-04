@@ -4,6 +4,7 @@ import { reefSpecies, spawnTable, type SpawnEntry } from './spawns';
 import { SPECIES } from './species';
 import { RULES } from './constants';
 import { loadFixture } from './test-fixtures';
+import type { QuizAnswer } from './quiz';
 
 describe('scoring (spec/fixtures/scoring)', () => {
 	const { cases } = loadFixture<{
@@ -12,12 +13,13 @@ describe('scoring (spec/fixtures/scoring)', () => {
 			photos: PhotoEvent[];
 			dive: DiveOutcome;
 			reefSpecies: string[];
+			quiz: QuizAnswer[];
 			expect: ScoreBreakdown;
 		}[];
 	}>('scoring/cases.json');
 
-	it.each(cases)('$name', ({ photos, dive, reefSpecies, expect: expected }) => {
-		expect(scoreDive(photos, dive, reefSpecies)).toEqual(expected);
+	it.each(cases)('$name', ({ photos, dive, reefSpecies, quiz, expect: expected }) => {
+		expect(scoreDive(photos, dive, reefSpecies, quiz)).toEqual(expected);
 	});
 });
 

@@ -9,7 +9,7 @@ COPY api/global.json api/Directory.Build.props api/
 COPY api/src/SafetyStop.Domain/SafetyStop.Domain.csproj api/src/SafetyStop.Domain/
 COPY api/src/SafetyStop.Api/SafetyStop.Api.csproj api/src/SafetyStop.Api/
 RUN dotnet restore api/src/SafetyStop.Api/SafetyStop.Api.csproj
-COPY spec/constants.json spec/species.json spec/handles.json spec/
+COPY spec/constants.json spec/species.json spec/handles.json spec/quiz.json spec/
 COPY api/src/ api/src/
 RUN dotnet publish api/src/SafetyStop.Api/SafetyStop.Api.csproj -c Release -o /app --no-restore
 

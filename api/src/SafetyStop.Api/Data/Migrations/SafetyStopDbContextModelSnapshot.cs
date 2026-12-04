@@ -111,6 +111,10 @@ namespace SafetyStop.Api.Data.Migrations
                                 .HasColumnType("integer")
                                 .HasColumnName("score_details_photo_total");
 
+                            b1.Property<int>("QuizBonus")
+                                .HasColumnType("integer")
+                                .HasColumnName("score_details_quiz_bonus");
+
                             b1.Property<int>("StopAdjustment")
                                 .HasColumnType("integer")
                                 .HasColumnName("score_details_stop_adjustment");

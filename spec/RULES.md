@@ -185,7 +185,8 @@ logbookBonus    = endReason = surfaced and not stopSkipped and logbookComplete
                     → logbookCompleteBonus
                       + speedBonusPerGameMinute × max(0, trunc((speedParGameMs − tMs) / 60000))
                   otherwise → 0
-subtotal        = max(0, photoTotal − ascentPenalty + stopAdjustment + logbookBonus)
+quizBonus       = quiz.correctBonus × (answers whose choice = the question's answer)
+subtotal        = max(0, photoTotal − ascentPenalty + stopAdjustment + logbookBonus + quizBonus)
 total           = endReason = outOfAir ? trunc(subtotal / outOfAirDivisor) : subtotal
 outOfAirPenalty = subtotal − total
 ```
@@ -201,6 +202,26 @@ While the dive is still running (`endReason = null`) the same formula gives the 
 Fixture: `fixtures/scoring/cases.json`. Each case gives the `dive` outcome (with `tMs`) and the
 `reefSpecies` list it is scored against.
 
+## Safety-stop quiz
+
+During the safety stop the client asks a few multiple-choice questions from
+[`quiz.json`](quiz.json): about a species the diver photographed on this dive, or about
+diving itself. An answer is `{ tMs, questionId, choice }`, with `choice` the index of the
+chosen option; the dive log carries them in `quiz` (in the order given). Each correct
+answer adds `quiz.correctBonus` to the score (§ Dive score); a wrong one costs nothing.
+
+- At most `quiz.maxAnswers` answers per dive, each to a different question.
+- Answers are given **during the stop**: from the `tMs` of the first replayed state with
+  `stopElapsedMs > 0` (the timer started) up to the `tMs` of the first state with
+  `stopCompleted`, or the dive's end if the stop never completed. Both ends included.
+- A question with a `speciesId` is **earned** by an accepted photo of that species worth
+  more than 0 points (§ Photo scoring), taken at or before the answer. Questions without
+  one can always be asked.
+
+The answers are in `quiz.json`, so a modified client can always answer correctly; the
+checks only make sure it answered the questions a real dive could have asked, when it
+could have asked them. The bonus is small by design.
+
 ## Diver handles
 
 Players are named `<Adjective><Animal><NN>` (e.g. `SilentGrouper42`) from the lists in
@@ -213,11 +234,12 @@ The client submits a **dive log** when the dive ends:
 
 ```jsonc
 {
-  "rulesVersion": 7,              // constants.json "version" the client was built with
+  "rulesVersion": 8,              // constants.json "version" the client was built with
   "seed": 20261201,               // uint32 reef seed
   "handle": "SilentGrouper42",
   "samplesCm": [300, 312, ...],   // every depth sample, starting at t = 0
   "photos": [ /* photo events, log order */ ],
+  "quiz": [ { "tMs": 2410500, "questionId": "pressure-10m", "choice": 1 } ],
   "claimed": { "score": 412, "ascentViolations": 0, "airBar": 61.25, "endReason": "surfaced" }
 }
 ```
@@ -279,16 +301,27 @@ creature leaving and the shutter firing:
   `bonusMs ≤ tMs < doneMs + spawns.eagleRayPassMs + tol`. Its single pass starts while the
   stop is still running and lasts `eagleRayPassMs`.
 
-**5. Claims** (validation continues). The client's claims, compared with the replay:
+**5. Quiz** (each answer is checked, validation continues). A log without `quiz` has no
+answers. Each answer's codes, in this order (§ Safety-stop quiz):
+
+| Code | Rule |
+|---|---|
+| `tooManyAnswers` | the answer's index is `≥ quiz.maxAnswers` |
+| `invalidAnswer` | `questionId` isn't in `quiz.json`, or `choice` isn't an index of its choices |
+| `repeatedQuestion` | an earlier answer has the same `questionId` |
+| `answerOutsideStop` | `tMs` is outside the stop (or the stop timer never started) |
+| `questionNotEarned` | the question has a `speciesId` and no accepted photo of it worth more than 0 points was taken at or before `tMs` (only checked when every photo passed step 4: acceptance depends on them) |
+
+**6. Claims** (validation continues). The client's claims, compared with the replay:
 
 | Code | Rule |
 |---|---|
 | `ascentViolationsMismatch` | `claimed.ascentViolations ≠ ascentViolations` (e.g. a fast ascent hidden from the score) |
 | `airMismatch` | `abs(claimed.airBar − airBar) > validation.airToleranceBar` (air use that doesn't match the depth) |
 | `endReasonMismatch` | `claimed.endReason ≠ endReason` |
-| `scoreMismatch` | `claimed.score ≠ total` of § Dive score over the submitted photos |
+| `scoreMismatch` | `claimed.score ≠ total` of § Dive score over the submitted photos and quiz answers (only checked when every photo and answer passed steps 4 and 5) |
 
-Steps 4 and 5 always both run, so a tampered log reports every inconsistency at once.
+Steps 4, 5 and 6 always all run, so a tampered log reports every inconsistency at once.
 The result of a valid log is the server's score breakdown. It is the score that goes on
 the leaderboard.
 

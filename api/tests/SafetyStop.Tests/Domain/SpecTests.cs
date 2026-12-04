@@ -9,8 +9,9 @@ public class SpecTests
     public void Rules_load_from_the_embedded_constants()
     {
         var rules = Rules.Current;
-        Assert.Equal(7, rules.Version);
+        Assert.Equal(8, rules.Version);
         Assert.Equal(36, rules.Photo.MaxShots);
+        Assert.Equal(3, rules.Quiz.MaxAnswers);
         Assert.Equal(3000, rules.Time.SampleIntervalGameMs);
         Assert.Equal(["bluestripe-snapper", "blue-green-chromis", "bigeye-trevally"], rules.Spawns.SchoolSpecies);
     }
@@ -38,5 +39,16 @@ public class SpecTests
             Assert.False(string.IsNullOrWhiteSpace(s.ScientificName));
             Assert.True(s.DepthMinM < s.DepthMaxM);
         });
+    }
+
+    [Fact]
+    public void The_quiz_bank_loads_and_only_names_known_species()
+    {
+        Assert.NotEmpty(QuizBank.All);
+        foreach (var q in QuizBank.All)
+        {
+            Assert.InRange(q.Answer, 0, q.Choices.Count - 1);
+            if (q.SpeciesId is { } id) Assert.True(SpeciesCatalog.ById.ContainsKey(id), q.Id);
+        }
     }
 }

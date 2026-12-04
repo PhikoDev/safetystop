@@ -8,5 +8,6 @@
 !spec/constants.json
 !spec/species.json
 !spec/handles.json
+!spec/quiz.json
 **/bin/
 **/obj/

@@ -40,6 +40,7 @@
         "moon-jellyfish",
         "whitetip-reef-shark"
       ],
+      "quiz": [],
       "expect": {
         "photos": [
           {
@@ -51,6 +52,7 @@
         "ascentPenalty": 0,
         "stopAdjustment": 0,
         "logbookBonus": 0,
+        "quizBonus": 0,
         "outOfAirPenalty": 0,
         "total": 150
       }
@@ -118,6 +120,7 @@
         "moon-jellyfish",
         "whitetip-reef-shark"
       ],
+      "quiz": [],
       "expect": {
         "photos": [
           {
@@ -141,6 +144,7 @@
         "ascentPenalty": 0,
         "stopAdjustment": 0,
         "logbookBonus": 0,
+        "quizBonus": 0,
         "outOfAirPenalty": 0,
         "total": 82
       }
@@ -200,6 +204,7 @@
         "moon-jellyfish",
         "whitetip-reef-shark"
       ],
+      "quiz": [],
       "expect": {
         "photos": [
           {
@@ -219,6 +224,7 @@
         "ascentPenalty": 0,
         "stopAdjustment": 0,
         "logbookBonus": 0,
+        "quizBonus": 0,
         "outOfAirPenalty": 0,
         "total": 63
       }
@@ -270,6 +276,7 @@
         "moon-jellyfish",
         "whitetip-reef-shark"
       ],
+      "quiz": [],
       "expect": {
         "photos": [
           {
@@ -285,6 +292,7 @@
         "ascentPenalty": 0,
         "stopAdjustment": 0,
         "logbookBonus": 0,
+        "quizBonus": 0,
         "outOfAirPenalty": 0,
         "total": 0
       }
@@ -344,6 +352,7 @@
         "moon-jellyfish",
         "whitetip-reef-shark"
       ],
+      "quiz": [],
       "expect": {
         "photos": [
           {
@@ -363,6 +372,7 @@
         "ascentPenalty": 0,
         "stopAdjustment": 0,
         "logbookBonus": 0,
+        "quizBonus": 0,
         "outOfAirPenalty": 0,
         "total": 60
       }
@@ -422,6 +432,7 @@
         "moon-jellyfish",
         "whitetip-reef-shark"
       ],
+      "quiz": [],
       "expect": {
         "photos": [
           {
@@ -441,6 +452,7 @@
         "ascentPenalty": 0,
         "stopAdjustment": 0,
         "logbookBonus": 0,
+        "quizBonus": 0,
         "outOfAirPenalty": 0,
         "total": 30
       }
@@ -484,6 +496,7 @@
         "moon-jellyfish",
         "whitetip-reef-shark"
       ],
+      "quiz": [],
       "expect": {
         "photos": [
           {
@@ -495,6 +508,7 @@
         "ascentPenalty": 100,
         "stopAdjustment": 50,
         "logbookBonus": 0,
+        "quizBonus": 0,
         "outOfAirPenalty": 0,
         "total": 100
       }
@@ -538,6 +552,7 @@
         "moon-jellyfish",
         "whitetip-reef-shark"
       ],
+      "quiz": [],
       "expect": {
         "photos": [
           {
@@ -549,6 +564,7 @@
         "ascentPenalty": 50,
         "stopAdjustment": -100,
         "logbookBonus": 0,
+        "quizBonus": 0,
         "outOfAirPenalty": 0,
         "total": 0
       }
@@ -592,6 +608,7 @@
         "moon-jellyfish",
         "whitetip-reef-shark"
       ],
+      "quiz": [],
       "expect": {
         "photos": [
           {
@@ -603,6 +620,7 @@
         "ascentPenalty": 0,
         "stopAdjustment": 0,
         "logbookBonus": 0,
+        "quizBonus": 0,
         "outOfAirPenalty": 0,
         "total": 60
       }
@@ -654,6 +672,7 @@
         "moon-jellyfish",
         "whitetip-reef-shark"
       ],
+      "quiz": [],
       "expect": {
         "photos": [
           {
@@ -669,6 +688,7 @@
         "ascentPenalty": 0,
         "stopAdjustment": 0,
         "logbookBonus": 0,
+        "quizBonus": 0,
         "outOfAirPenalty": 86,
         "total": 85
       }
@@ -704,6 +724,7 @@
         "stopRequired": true,
         "stopCompleted": true
       },
+      "quiz": [],
       "expect": {
         "photos": [
           {
@@ -719,6 +740,7 @@
         "ascentPenalty": 0,
         "stopAdjustment": 50,
         "logbookBonus": 400,
+        "quizBonus": 0,
         "outOfAirPenalty": 0,
         "total": 660
       }
@@ -754,6 +776,7 @@
         "stopRequired": true,
         "stopCompleted": true
       },
+      "quiz": [],
       "expect": {
         "photos": [
           {
@@ -769,6 +792,7 @@
         "ascentPenalty": 0,
         "stopAdjustment": 50,
         "logbookBonus": 150,
+        "quizBonus": 0,
         "outOfAirPenalty": 0,
         "total": 410
       }
@@ -804,6 +828,7 @@
         "stopRequired": true,
         "stopCompleted": true
       },
+      "quiz": [],
       "expect": {
         "photos": [
           {
@@ -819,6 +844,7 @@
         "ascentPenalty": 0,
         "stopAdjustment": 50,
         "logbookBonus": 150,
+        "quizBonus": 0,
         "outOfAirPenalty": 0,
         "total": 410
       }
@@ -854,6 +880,7 @@
         "stopRequired": true,
         "stopCompleted": true
       },
+      "quiz": [],
       "expect": {
         "photos": [
           {
@@ -869,6 +896,7 @@
         "ascentPenalty": 0,
         "stopAdjustment": 50,
         "logbookBonus": 0,
+        "quizBonus": 0,
         "outOfAirPenalty": 0,
         "total": 200
       }
@@ -904,6 +932,7 @@
         "stopRequired": true,
         "stopCompleted": true
       },
+      "quiz": [],
       "expect": {
         "photos": [
           {
@@ -919,6 +948,7 @@
         "ascentPenalty": 0,
         "stopAdjustment": 50,
         "logbookBonus": 0,
+        "quizBonus": 0,
         "outOfAirPenalty": 0,
         "total": 200
       }
@@ -954,6 +984,7 @@
         "stopRequired": true,
         "stopCompleted": false
       },
+      "quiz": [],
       "expect": {
         "photos": [
           {
@@ -969,6 +1000,7 @@
         "ascentPenalty": 0,
         "stopAdjustment": -100,
         "logbookBonus": 0,
+        "quizBonus": 0,
         "outOfAirPenalty": 0,
         "total": 110
       }
@@ -1004,6 +1036,7 @@
         "stopRequired": false,
         "stopCompleted": false
       },
+      "quiz": [],
       "expect": {
         "photos": [
           {
@@ -1019,6 +1052,7 @@
         "ascentPenalty": 0,
         "stopAdjustment": 0,
         "logbookBonus": 500,
+        "quizBonus": 0,
         "outOfAirPenalty": 0,
         "total": 710
       }
@@ -1054,6 +1088,7 @@
         "stopRequired": true,
         "stopCompleted": false
       },
+      "quiz": [],
       "expect": {
         "photos": [
           {
@@ -1069,8 +1104,143 @@
         "ascentPenalty": 0,
         "stopAdjustment": 0,
         "logbookBonus": 0,
+        "quizBonus": 0,
         "outOfAirPenalty": 105,
         "total": 105
+      }
+    },
+    {
+      "name": "two correct quiz answers and one wrong earn two quiz bonuses",
+      "photos": [
+        {
+          "tMs": 0,
+          "instanceId": "turtle-0",
+          "speciesId": "green-sea-turtle",
+          "distanceCm": 300,
+          "centerOffsetPermille": 0,
+          "state": "calm"
+        }
+      ],
+      "dive": {
+        "tMs": 1200000,
+        "endReason": "surfaced",
+        "ascentViolations": 0,
+        "stopRequired": true,
+        "stopCompleted": true
+      },
+      "quiz": [
+        {
+          "tMs": 900000,
+          "questionId": "green-sea-turtle-name",
+          "choice": 2
+        },
+        {
+          "tMs": 910000,
+          "questionId": "pressure-10m",
+          "choice": 1
+        },
+        {
+          "tMs": 920000,
+          "questionId": "ascent-rate",
+          "choice": 0
+        }
+      ],
+      "reefSpecies": [
+        "bluestripe-snapper",
+        "bigeye-trevally",
+        "blue-green-chromis",
+        "green-sea-turtle",
+        "day-octopus",
+        "reef-manta-ray",
+        "spotted-eagle-ray",
+        "threadfin-butterflyfish",
+        "brown-marbled-grouper",
+        "great-barracuda",
+        "giant-moray",
+        "spotted-reef-crab",
+        "giant-clam",
+        "magnificent-sea-anemone",
+        "red-knobbed-sea-star",
+        "long-spined-sea-urchin",
+        "moon-jellyfish",
+        "whitetip-reef-shark"
+      ],
+      "expect": {
+        "photos": [
+          {
+            "points": 30,
+            "accepted": true
+          }
+        ],
+        "photoTotal": 30,
+        "ascentPenalty": 0,
+        "stopAdjustment": 50,
+        "logbookBonus": 0,
+        "quizBonus": 40,
+        "outOfAirPenalty": 0,
+        "total": 120
+      }
+    },
+    {
+      "name": "running out of air halves the quiz bonus too",
+      "photos": [
+        {
+          "tMs": 0,
+          "instanceId": "turtle-0",
+          "speciesId": "green-sea-turtle",
+          "distanceCm": 300,
+          "centerOffsetPermille": 0,
+          "state": "calm"
+        }
+      ],
+      "dive": {
+        "tMs": 1200000,
+        "endReason": "outOfAir",
+        "ascentViolations": 0,
+        "stopRequired": true,
+        "stopCompleted": false
+      },
+      "quiz": [
+        {
+          "tMs": 900000,
+          "questionId": "pressure-10m",
+          "choice": 1
+        }
+      ],
+      "reefSpecies": [
+        "bluestripe-snapper",
+        "bigeye-trevally",
+        "blue-green-chromis",
+        "green-sea-turtle",
+        "day-octopus",
+        "reef-manta-ray",
+        "spotted-eagle-ray",
+        "threadfin-butterflyfish",
+        "brown-marbled-grouper",
+        "great-barracuda",
+        "giant-moray",
+        "spotted-reef-crab",
+        "giant-clam",
+        "magnificent-sea-anemone",
+        "red-knobbed-sea-star",
+        "long-spined-sea-urchin",
+        "moon-jellyfish",
+        "whitetip-reef-shark"
+      ],
+      "expect": {
+        "photos": [
+          {
+            "points": 30,
+            "accepted": true
+          }
+        ],
+        "photoTotal": 30,
+        "ascentPenalty": 0,
+        "stopAdjustment": 0,
+        "logbookBonus": 0,
+        "quizBonus": 20,
+        "outOfAirPenalty": 25,
+        "total": 25
       }
     }
   ]

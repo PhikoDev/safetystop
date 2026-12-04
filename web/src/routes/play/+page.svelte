@@ -6,6 +6,7 @@
 	import Overlay from '#lib/hud/Overlay.svelte';
 	import Viewfinder from '#lib/hud/Viewfinder.svelte';
 	import PhotoCard from '#lib/hud/PhotoCard.svelte';
+	import QuizCard from '#lib/hud/QuizCard.svelte';
 	import ScoreBadge from '#lib/hud/ScoreBadge.svelte';
 	import TouchControls from '#lib/hud/TouchControls.svelte';
 	import Sound from '#lib/audio/Sound.svelte';
@@ -64,6 +65,7 @@
 		<Alerts {session} />
 		<ScoreBadge {session} />
 		<PhotoCard {session} />
+		<QuizCard {session} {touch} />
 	{/if}
 
 	<Overlay {session} {touch} />

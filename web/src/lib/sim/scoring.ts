@@ -5,6 +5,7 @@
 import { RULES } from './constants';
 import type { DiveState } from './dive';
 import { species } from './species';
+import { quizBonus as scoreQuiz, type QuizAnswer } from './quiz';
 
 export type CreatureState = 'calm' | 'fleeing' | 'hidden';
 
@@ -64,18 +65,21 @@ export interface ScoreBreakdown {
 	stopAdjustment: number;
 	/** Every species on the reef photographed, then surfaced: flat bonus + speed bonus. */
 	logbookBonus: number;
+	/** Correct safety-stop quiz answers. */
+	quizBonus: number;
 	outOfAirPenalty: number;
 	total: number;
 }
 
 /**
  * Scores a dive (spec/RULES.md § Dive score). `reef` is the reef's logbook, the species
- * that count toward the logbook bonus (`reefSpecies(seed)`).
+ * that count toward the logbook bonus (`reefSpecies(seed)`); `quiz` the safety-stop answers.
  */
 export function scoreDive(
 	photos: readonly PhotoEvent[],
 	dive: DiveOutcome,
-	reef: readonly string[]
+	reef: readonly string[],
+	quiz: readonly QuizAnswer[] = []
 ): ScoreBreakdown {
 	const sc = RULES.score;
 	const perPhoto: ScoreBreakdown['photos'] = [];
@@ -108,7 +112,11 @@ export function scoreDive(
 			? sc.logbookCompleteBonus +
 				sc.speedBonusPerGameMinute * Math.max(0, Math.trunc((sc.speedParGameMs - dive.tMs) / 60000))
 			: 0;
-	const subtotal = Math.max(0, photoTotal - ascentPenalty + stopAdjustment + logbookBonus);
+	const quizBonus = scoreQuiz(quiz);
+	const subtotal = Math.max(
+		0,
+		photoTotal - ascentPenalty + stopAdjustment + logbookBonus + quizBonus
+	);
 	const total =
 		dive.endReason === 'outOfAir' ? Math.trunc(subtotal / sc.outOfAirDivisor) : subtotal;
 
@@ -118,6 +126,7 @@ export function scoreDive(
 		ascentPenalty,
 		stopAdjustment,
 		logbookBonus,
+		quizBonus,
 		outOfAirPenalty: subtotal - total,
 		total
 	};
