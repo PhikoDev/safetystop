@@ -1,7 +1,8 @@
 <script lang="ts">
 	import { fly } from 'svelte/transition';
 	import type { DiveSession, Shot } from '#lib/game/session.svelte.ts';
-	import { species } from '#lib/sim/species.ts';
+	import { SPECIES, species } from '#lib/sim/species.ts';
+	import { fieldGuide } from '#lib/guide/store.svelte.ts';
 
 	interface Props {
 		session: DiveSession;
@@ -15,6 +16,8 @@
 	// raw: the card compares shots by identity, and a deep proxy would never be === the original.
 	let shot = $state.raw<Shot | null>(null);
 	let flashKey = $state(0);
+	/** What this shot did to the field guide, shown on the card. */
+	let guideNote = $state<'new' | 'best' | null>(null);
 
 	// Show each new shot: flash, then the card, auto-hidden after a while.
 	let seen = 0;
@@ -24,6 +27,18 @@
 		seen = shots.length;
 		shot = shots.at(-1) ?? null;
 		flashKey++;
+		// Every scoring photo goes into the field guide, which keeps the best one per species.
+		guideNote = null;
+		if (shot?.event && shot.grade.points > 0) {
+			const r = fieldGuide.record({
+				speciesId: shot.event.speciesId,
+				points: shot.grade.points,
+				distancePct: shot.grade.distancePct,
+				framingPct: shot.grade.framingPct,
+				thumbnail: shot.thumbnail
+			});
+			guideNote = r.isNew ? 'new' : r.isBest ? 'best' : null;
+		}
 		const timer = setTimeout(() => (shot = null), CARD_SECONDS * 1000);
 		return () => clearTimeout(timer);
 	});
@@ -77,6 +92,13 @@
 						+{shot.grade.points}
 						<small>distance {shot.grade.distancePct}% · framing {shot.grade.framingPct}%</small>
 					</p>
+				{/if}
+				{#if guideNote === 'new'}
+					<p class="guide new">
+						New in your field guide · {fieldGuide.count}/{SPECIES.length}
+					</p>
+				{:else if guideNote === 'best'}
+					<p class="guide">Your best shot of it yet: saved to your field guide</p>
 				{/if}
 				{#if info}<p class="fact">{info.fact}</p>{/if}
 			</div>
@@ -159,6 +181,20 @@
 	.rarity[data-rarity='legendary'] {
 		background: #fbbf24;
 		color: #2a1c02;
+	}
+	.guide {
+		margin: 0;
+		color: #8fe9dc;
+		font-size: 0.78rem;
+		font-weight: 600;
+	}
+	.guide.new {
+		justify-self: start;
+		padding: 0.15rem 0.5rem;
+		border-radius: 6px;
+		background: rgb(252 211 77 / 0.18);
+		color: #fcd34d;
+		letter-spacing: 0.02em;
 	}
 	.points {
 		margin: 0;

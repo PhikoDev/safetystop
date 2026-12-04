@@ -2,7 +2,8 @@
 	import { resolve } from '$app/paths';
 	import type { DiveSession } from '#lib/game/session.svelte.ts';
 	import { stopSkipped } from '#lib/sim/dive.ts';
-	import { species } from '#lib/sim/species.ts';
+	import { SPECIES, species } from '#lib/sim/species.ts';
+	import { fieldGuide } from '#lib/guide/store.svelte.ts';
 	import { formatClock } from './format.ts';
 	import Logbook from './Logbook.svelte';
 	import { reefLayout } from '#lib/reef/layout.ts';
@@ -176,6 +177,14 @@
 		{:else if !session.bitten}
 			<p class="hint">No scoring photos this time. Get closer, and approach slowly.</p>
 		{/if}
+		<!-- A new tab, so the dive's results stay here (and it works inside an embed). -->
+		<a class="guide-link" href={resolve('/guide')} target="_blank" rel="noopener">
+			{#if fieldGuide.newThisDive.length}
+				<b>New in your field guide:</b>
+				{fieldGuide.newThisDive.map((id) => species(id).name).join(', ')}.
+			{/if}
+			Field guide {fieldGuide.count}/{SPECIES.length} ↗
+		</a>
 		<dl class="summary stats">
 			<dt>Dive time</dt>
 			<dd>{formatClock(dive.tMs)}</dd>
@@ -293,6 +302,20 @@
 			Menlo,
 			monospace;
 		color: #5eead4;
+	}
+	.guide-link {
+		max-width: 34rem;
+		color: #8fe9dc;
+		font-size: 0.9rem;
+		line-height: 1.45;
+		text-align: center;
+		text-decoration: none;
+	}
+	.guide-link:hover {
+		text-decoration: underline;
+	}
+	.guide-link b {
+		color: #fcd34d;
 	}
 	.gallery {
 		display: grid;

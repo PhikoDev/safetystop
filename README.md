@@ -16,12 +16,12 @@ I'm a frontend developer and a PADI Divemaster with 500+ dives. This project com
 and it's also where I learned C# and .NET properly: the backend's comments explain each
 .NET idea next to its TypeScript equivalent.
 
-| | |
-|---|---|
-| ![A ruined Greek temple on a stepped platform](docs/media/temple.jpg) | ![A day octopus beside fallen masonry and Neptune grass](docs/media/octopus.jpg) |
-| The temple on the high ground: modelled in code, decayed differently on every reef. | 19 species, each with its own behaviour. Rush a shy octopus and it hides. |
-| ![The dive boat seen from below through the water surface](docs/media/boat.jpg) | ![The ribs of an ancient ship among scattered amphorae](docs/media/wreck.jpg) |
-| Follow the anchor line up to the boat; the surface is shaded from the optics (Snell's window). | An ancient merchant wreck with its cargo of amphorae, and a modern one nearby. |
+|                                                                                                |                                                                                  |
+| ---------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
+| ![A ruined Greek temple on a stepped platform](docs/media/temple.jpg)                          | ![A day octopus beside fallen masonry and Neptune grass](docs/media/octopus.jpg) |
+| The temple on the high ground: modelled in code, decayed differently on every reef.            | 19 species, each with its own behaviour. Rush a shy octopus and it hides.        |
+| ![The dive boat seen from below through the water surface](docs/media/boat.jpg)                | ![The ribs of an ancient ship among scattered amphorae](docs/media/wreck.jpg)    |
+| Follow the anchor line up to the boat; the surface is shaded from the optics (Snell's window). | An ancient merchant wreck with its cargo of amphorae, and a modern one nearby.   |
 
 ## What's interesting technically
 
@@ -49,6 +49,7 @@ That's how the server can check a photo of `manta-0` at 6:13 game time, and how 
 adding species never changes old reefs.
 
 **Real-time 3D that runs on a phone.**
+
 - **Rendering:** Three.js via Threlte. Thousands of corals are merged into one mesh per
   24 m tile, so the whole reef is a few dozen draw calls. Schools are instanced.
 - **Shaders:** caustics, plant sway in the surge, and rippled sand are computed in
@@ -60,10 +61,18 @@ adding species never changes old reefs.
 
 **Dive physics a diver would recognize.** Pressure is 1 bar plus 1 bar per 10 m, and air
 use scales with it. The dive computer warns above 9 m/min and counts a violation above
-18 m/min. The safety-stop timer *pauses* outside the 4–6 m band instead of resetting. And
+18 m/min. The safety-stop timer _pauses_ outside the 4–6 m band instead of resetting. And
 an eagle ray glides past during the stop, because the stop should feel like a moment.
 
+**A field guide you fill in by diving.** Every species you photograph well enough to score
+goes into a [field guide](https://safetystop.phiko.dev/guide) with your best shot of it:
+size, range, IUCN Red List status, how to recognise it and how a diver approaches it.
+Missing species show a hint where to look on the reef, and milestones reward the habits
+that make good photos and good divers: get close, centre it, approach calmly, and find the
+threatened species. The guide is client-only reading material and never touches a score.
+
 **The .NET side.**
+
 - **API:** ASP.NET Core minimal APIs with typed results, RFC 9457 problem responses,
   built-in rate limiting (proxy-aware behind Fly.io) and generated OpenAPI.
 - **Data:** EF Core on PostgreSQL. The species catalog is seeded through migrations, and
@@ -97,12 +106,12 @@ flowchart LR
     ref -. "generates fixtures" .-> spec
 ```
 
-| | |
-|---|---|
-| `web/` | SvelteKit 3 · Svelte 5 runes · Threlte 8 / Three.js · Vitest |
-| `api/` | .NET 10 (LTS) · ASP.NET Core minimal APIs · EF Core + PostgreSQL · xUnit v3 |
-| `spec/` | The rules, the species catalog, and the JSON fixtures both test suites run |
-| Infra | Docker Compose locally · GitHub Actions CI · Vercel · Fly.io · Neon ([DEPLOY.md](DEPLOY.md)) |
+|         |                                                                                              |
+| ------- | -------------------------------------------------------------------------------------------- |
+| `web/`  | SvelteKit 3 · Svelte 5 runes · Threlte 8 / Three.js · Vitest                                 |
+| `api/`  | .NET 10 (LTS) · ASP.NET Core minimal APIs · EF Core + PostgreSQL · xUnit v3                  |
+| `spec/` | The rules, the species catalog, and the JSON fixtures both test suites run                   |
+| Infra   | Docker Compose locally · GitHub Actions CI · Vercel · Fly.io · Neon ([DEPLOY.md](DEPLOY.md)) |
 
 ## Run it locally
 
@@ -136,14 +145,14 @@ Without it they're skipped locally. CI always runs them.
 
 ## API
 
-| | |
-|---|---|
-| `POST /dives` | Submit a finished dive log. The server replays it ([rules](spec/RULES.md#dive-log-validation)) and stores its own score: `201` with rank, or `422` with every reason it was rejected |
-| `GET /dives/{id}` | A logged dive, for sharing |
-| `GET /leaderboard?seed=&challenge=&limit=` | Best dive per diver: on one reef, in one daily challenge, or overall |
-| `GET /challenge/today` | Today's challenge date and reef seed (UTC) |
-| `GET /species`, `GET /species/{id}` | The field guide, seeded from [`spec/species.json`](spec/species.json) |
-| `GET /health`, `GET /health/ready` | Liveness, and readiness (checks Postgres) |
+|                                            |                                                                                                                                                                                      |
+| ------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `POST /dives`                              | Submit a finished dive log. The server replays it ([rules](spec/RULES.md#dive-log-validation)) and stores its own score: `201` with rank, or `422` with every reason it was rejected |
+| `GET /dives/{id}`                          | A logged dive, for sharing                                                                                                                                                           |
+| `GET /leaderboard?seed=&challenge=&limit=` | Best dive per diver: on one reef, in one daily challenge, or overall                                                                                                                 |
+| `GET /challenge/today`                     | Today's challenge date and reef seed (UTC)                                                                                                                                           |
+| `GET /species`, `GET /species/{id}`        | The field guide, seeded from [`spec/species.json`](spec/species.json)                                                                                                                |
+| `GET /health`, `GET /health/ready`         | Liveness, and readiness (checks Postgres)                                                                                                                                            |
 
 ## Embedding
 

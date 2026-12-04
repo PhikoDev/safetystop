@@ -69,7 +69,10 @@
 		<img src={asset('favicon-32.png')} alt="" width="24" height="24" />
 		Safety Stop
 	</a>
-	<a class="pill" href={resolve('/play')}>Dive</a>
+	<div class="links">
+		<a href={resolve('/guide')}>Field guide</a>
+		<a class="pill" href={resolve('/play')}>Dive</a>
+	</div>
 </nav>
 
 <main>
@@ -220,6 +223,16 @@
 	}
 	.brand img {
 		border-radius: 6px;
+	}
+	.links {
+		display: flex;
+		gap: 1.2rem;
+		align-items: center;
+		font-size: 0.92rem;
+	}
+	.links a:not(.pill) {
+		opacity: 0.75;
+		text-decoration: none;
 	}
 	.pill {
 		padding: 0.35rem 0.9rem;

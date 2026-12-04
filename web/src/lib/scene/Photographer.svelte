@@ -17,8 +17,8 @@
 	// svelte-ignore state_referenced_locally
 	const obstacles = reefObstacles(session.seed);
 
-	const THUMB_W = 320;
-	const THUMB_H = 180;
+	const THUMB_W = 640;
+	const THUMB_H = 360;
 	const thumbCanvas = document.createElement('canvas');
 	thumbCanvas.width = THUMB_W;
 	thumbCanvas.height = THUMB_H;

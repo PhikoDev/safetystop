@@ -159,6 +159,7 @@
 	<div class="links">
 		<a href={REPO} rel="noopener">GitHub</a>
 		<a href={PORTFOLIO}>phiko.dev</a>
+		<a href={resolve('/guide')}>Field guide</a>
 		<a href={resolve('/leaderboard/[[view]]', {})}>Leaderboard</a>
 		<a class="pill" href={resolve('/play')}>Dive</a>
 	</div>
