@@ -28,6 +28,7 @@ import {
 	HalfFloatType,
 	HemisphereLight,
 	LinearFilter,
+	LinearMipmapLinearFilter,
 	Mesh,
 	MeshBasicMaterial,
 	MeshPhysicalMaterial,
@@ -41,6 +42,7 @@ import {
 	Quaternion,
 	Raycaster,
 	RedFormat,
+	RepeatWrapping,
 	Scene,
 	ShaderMaterial,
 	SphereGeometry,
@@ -182,23 +184,35 @@ export function startTank(canvas: HTMLCanvasElement, label: string, opts: TankOp
 		return [ux, -wz];
 	}
 
-	/** Pushes the surface down around a point (and raises the rest, keeping the volume). */
-	function splash(x: number, z: number, amount: number, radius = 0.7) {
+	/**
+	 * Pushes the surface down around a point (negative raises it). The volume moved is
+	 * put back evenly over the whole tank in `settle()`, so the water level never drifts.
+	 */
+	let displaced = 0;
+	function displace(x: number, z: number, amount: number, radius = 0.7) {
 		const d = dxOf();
-		let removed = 0;
-		for (let iz = 0; iz < NZ; iz++)
-			for (let ix = lo[iz]; ix <= hi[iz]; ix++) {
-				const cx = -TW / 2 + (ix + 0.5) * d;
-				const cz = -(iz + 0.5) * dz;
-				const r2 = ((cx - x) ** 2 + (cz - z) ** 2) / (radius * radius);
-				if (r2 > 9) continue;
+		const cx = (x + TW / 2) / d - 0.5;
+		const cz = -z / dz - 0.5;
+		const rx = Math.ceil((radius * 3) / d);
+		const rz = Math.ceil((radius * 3) / dz);
+		for (let iz = Math.max(0, Math.floor(cz - rz)); iz <= Math.min(NZ - 1, cz + rz); iz++)
+			for (let ix = Math.max(lo[iz], Math.floor(cx - rx)); ix <= Math.min(hi[iz], cx + rx); ix++) {
+				const r2 = (((ix - cx) * d) ** 2 + ((iz - cz) * dz) ** 2) / (radius * radius);
 				const dh = amount * Math.exp(-r2);
 				eta[iz * NX + ix] -= dh;
-				removed += dh;
+				displaced += dh;
 			}
-		const back = removed / cells;
+	}
+	function settle() {
+		if (!displaced) return;
+		const back = displaced / cells;
 		for (let iz = 0; iz < NZ; iz++)
 			for (let ix = lo[iz]; ix <= hi[iz]; ix++) eta[iz * NX + ix] += back;
+		displaced = 0;
+	}
+	function splash(x: number, z: number, amount: number, radius = 0.7) {
+		displace(x, z, amount, radius);
+		settle();
 	}
 
 	/** Pushes all the water at once (units/s added to its flow), e.g. when the tank moves. */
@@ -268,7 +282,7 @@ export function startTank(canvas: HTMLCanvasElement, label: string, opts: TankOp
 	 */
 	function jolt(dvx: number) {
 		push(-dvx, 0);
-		for (const f of floaters) f.vx -= dvx;
+		for (const f of floaters) f.vel.x -= dvx;
 	}
 
 	// Surface height as a texture, so the walls know where the water line is.
@@ -292,19 +306,68 @@ export function startTank(canvas: HTMLCanvasElement, label: string, opts: TankOp
 			idx.push(a, a + NX, a + 1, a + 1, a + NX, a + NX + 1);
 		}
 	surfaceGeo.setIndex(idx);
+	surfaceGeo.setAttribute('uv', new BufferAttribute(new Float32Array(NX * NZ * 2), 2));
+
+	// Fine ripples too small for the simulation: a tiling normal map, two layers drifting
+	// in different directions (the base normal map and the clear coat's), so the
+	// highlights shimmer instead of sliding like a sticker.
+	const RIPPLE = 128;
+	const rippleData = new Uint8Array(RIPPLE * RIPPLE * 4);
+	{
+		const height = (x: number, y: number) => {
+			const a = (x / RIPPLE) * Math.PI * 2;
+			const b = (y / RIPPLE) * Math.PI * 2;
+			return (
+				Math.sin(a * 3 + Math.sin(b * 2) * 1.3) +
+				0.6 * Math.sin(b * 5 + Math.sin(a * 3) * 1.1) +
+				0.35 * Math.sin((a + b) * 7 + 1.7) +
+				0.25 * Math.sin((a * 2 - b * 9) * 1 + Math.sin(a * 4))
+			);
+		};
+		for (let y = 0; y < RIPPLE; y++)
+			for (let x = 0; x < RIPPLE; x++) {
+				const dx = height(x + 1, y) - height(x - 1, y);
+				const dy = height(x, y + 1) - height(x, y - 1);
+				const n = new Vector3(-dx * 2, -dy * 2, 1).normalize();
+				rippleData.set(
+					[(n.x * 0.5 + 0.5) * 255, (n.y * 0.5 + 0.5) * 255, (n.z * 0.5 + 0.5) * 255, 255],
+					(y * RIPPLE + x) * 4
+				);
+			}
+	}
+	const rippleTex = (repeat: number) => {
+		const t = new DataTexture(rippleData, RIPPLE, RIPPLE);
+		t.wrapS = t.wrapT = RepeatWrapping;
+		t.magFilter = LinearFilter;
+		t.minFilter = LinearMipmapLinearFilter;
+		t.generateMipmaps = true;
+		t.repeat.set(repeat, repeat);
+		t.needsUpdate = true;
+		return t;
+	};
+	const ripplesA = rippleTex(0.45);
+	const ripplesB = rippleTex(0.6);
+
 	const surface = new Mesh(
 		surfaceGeo,
 		new MeshPhysicalMaterial({
-			color: 0x0f6d80,
-			roughness: 0.08,
+			color: 0x0b5a6b,
+			roughness: 0.12,
 			metalness: 0,
 			transparent: true,
-			opacity: 0.6,
+			opacity: 0.82,
 			depthWrite: false,
 			side: DoubleSide,
-			clearcoat: 0.5,
+			// The sky it reflects is the sea's own blue-green, not the studio's gray.
+			specularColor: 0x6fd3df,
+			specularIntensity: 0.7,
+			clearcoat: 0.25,
 			clearcoatRoughness: 0.08,
-			envMapIntensity: 0.45
+			envMapIntensity: 0.3,
+			normalMap: ripplesA,
+			normalScale: new Vector2(0.07, 0.07),
+			clearcoatNormalMap: ripplesB,
+			clearcoatNormalScale: new Vector2(0.05, 0.05)
 		})
 	);
 	surface.renderOrder = 2;
@@ -354,6 +417,10 @@ export function startTank(canvas: HTMLCanvasElement, label: string, opts: TankOp
 				heightData[i] = DataUtils.toHalfFloat(eta[i]);
 			}
 		p.needsUpdate = true;
+		const uv = surfaceGeo.getAttribute('uv') as BufferAttribute;
+		for (let iz = 0; iz < NZ; iz++)
+			for (let ix = 0; ix < NX; ix++) uv.setXY(iz * NX + ix, vx(ix) / 3.5, vz(iz) / 3.5);
+		uv.needsUpdate = true;
 		surfaceGeo.computeVertexNormals();
 		heightTex.needsUpdate = true;
 		const f = frontGeo.getAttribute('position') as BufferAttribute;
@@ -459,25 +526,27 @@ export function startTank(canvas: HTMLCanvasElement, label: string, opts: TankOp
 	}
 	layout();
 	// ── Floating things ────────────────────────────────────────────────────────────
+	// Each one is a rigid body (unit mass, position at its centre of mass). A few
+	// "columns" under it measure how deep they sit in the water; each pushes up along the
+	// local surface normal in proportion, and drags against the water's own flow. So
+	// things float as deep as their density says, rock with phase lag, slide down slopes,
+	// get carried by the current, and each bobs at its own rhythm.
 	interface Floater {
-		obj: Object3D;
-		x: number;
-		z: number;
-		y: number;
-		vx: number;
-		vz: number;
-		vy: number;
-		/** Collision radius. Velocities are in world units per second. */
+		body: Group;
+		pos: Vector3;
+		vel: Vector3;
+		q: Quaternion;
+		/** Angular velocity (world, rad/s). */
+		spin: Vector3;
+		/** Collision radius. */
 		r: number;
-		/** Centre height above the water surface when floating. */
-		lift: number;
-		/** How much it tips with the waves (0 = stays upright). */
-		follow: number;
-		base: Quaternion;
-		yaw: number;
-		wy: number;
-		/** Balls roll instead of tipping. */
-		rolls?: boolean;
+		/** Fraction of its volume that sits under water at rest (water = 1). */
+		density: number;
+		/** Half the height of each buoyancy column. */
+		ey: number;
+		/** Column centres in the body frame, relative to the centre of mass. */
+		cols: Vector3[];
+		inertia: number;
 		/** Pushed under by a click: splashes when it pops back up. */
 		dunked?: boolean;
 	}
@@ -485,26 +554,45 @@ export function startTank(canvas: HTMLCanvasElement, label: string, opts: TankOp
 	const std = (color: string | number, roughness = 0.5, extra = {}) =>
 		new MeshStandardMaterial({ color, roughness, ...extra });
 
-	function addFloater(obj: Object3D, f: Partial<Floater> & { fx: number; z: number }) {
-		const x = f.fx * (halfWAt(f.z) - 1);
+	interface FloaterSpec {
+		/** Across the visible width at its depth, -1..1. */
+		fx: number;
+		z: number;
+		r: number;
+		density: number;
+		ey: number;
+		/** Column positions (x, z) in the body frame. */
+		cols: [number, number][];
+		/** Height of the centre of mass in the mesh's frame (< 0 = weighted bottom). */
+		comY?: number;
+		/** The mesh's rest orientation inside the body. */
+		base?: Quaternion;
+		yaw?: number;
+	}
+	function addFloater(mesh: Object3D, spec: FloaterSpec) {
+		const comY = spec.comY ?? 0;
+		const body = new Group();
+		if (spec.base) mesh.quaternion.copy(spec.base);
+		mesh.position.set(0, -comY, 0);
+		body.add(mesh);
+		const reach = Math.max(...spec.cols.map(([x, z]) => Math.hypot(x, z)));
 		const floater: Floater = {
-			obj,
-			x,
-			z: f.z,
-			y: Y0 + 2 + Math.random(),
-			vx: 0,
-			vz: 0,
-			vy: 0,
-			r: f.r ?? 0.7,
-			lift: f.lift ?? 0,
-			follow: f.follow ?? 1,
-			base: f.base ?? new Quaternion(),
-			yaw: f.yaw ?? (Math.random() - 0.5) * 0.6,
-			wy: (Math.random() - 0.5) * 0.25,
-			rolls: f.rolls
+			body,
+			pos: new Vector3(spec.fx * (halfWAt(spec.z) - 1), Y0 + 1 + Math.random() * 1.5, spec.z),
+			vel: new Vector3(),
+			q: new Quaternion().setFromAxisAngle(
+				new Vector3(0, 1, 0),
+				spec.yaw ?? (Math.random() - 0.5) * 0.6
+			),
+			spin: new Vector3(),
+			r: spec.r,
+			density: spec.density,
+			ey: spec.ey,
+			cols: spec.cols.map(([x, z]) => new Vector3(x, -comY, z)),
+			inertia: (reach * reach + spec.ey * spec.ey) / 3 + comY * comY
 		};
-		obj.traverse((o) => (o.userData.floater = floater));
-		scene.add(obj);
+		body.traverse((o) => (o.userData.floater = floater));
+		scene.add(body);
 		floaters.push(floater);
 	}
 
@@ -524,20 +612,27 @@ export function startTank(canvas: HTMLCanvasElement, label: string, opts: TankOp
 		const tex = new CanvasTexture(c);
 		tex.colorSpace = SRGBColorSpace;
 		tex.anisotropy = 4;
+		// Foam, weighted at the bottom like a bath toy so it floats upright.
 		const block = new Mesh(
-			new RoundedBoxGeometry(1.5, 1.5, 0.8, 4, 0.2),
-			std('#ffffff', 0.75, { map: tex })
+			new RoundedBoxGeometry(1.3, 1.3, 1.3, 4, 0.18),
+			std('#ffffff', 0.9, { map: tex })
 		);
 		const n = label.length;
 		addFloater(block, {
-			fx: ((k - (n - 1) / 2) * 2.1) / (halfWAt(-1.4) - 1),
+			fx: ((k - (n - 1) / 2) * 1.9) / (halfWAt(-1.4) - 1),
 			z: -1.4,
-			r: 0.95,
-			lift: 0.38,
-			follow: 0.55,
+			r: 0.88,
+			density: 0.62,
+			ey: 0.65,
+			comY: -0.35,
+			cols: [
+				[-0.45, -0.45],
+				[0.45, -0.45],
+				[-0.45, 0.45],
+				[0.45, 0.45]
+			],
 			yaw: (k - 1) * 0.18
 		});
-		floaters[floaters.length - 1].y = Y0 + 3 + k * 0.6;
 	});
 
 	// Ring buoy.
@@ -552,7 +647,20 @@ export function startTank(canvas: HTMLCanvasElement, label: string, opts: TankOp
 			ring.add(seg);
 		}
 		const base = new Quaternion().setFromAxisAngle(new Vector3(1, 0, 0), Math.PI / 2);
-		addFloater(ring, { fx: -0.72, z: -2.6, r: 0.95, lift: 0.03, base });
+		addFloater(ring, {
+			fx: -0.72,
+			z: -2.6,
+			r: 0.95,
+			density: 0.5,
+			ey: 0.2,
+			base,
+			cols: [
+				[-0.7, 0],
+				[0.7, 0],
+				[0, -0.7],
+				[0, 0.7]
+			]
+		});
 	}
 
 	// Rubber duck.
@@ -576,7 +684,21 @@ export function startTank(canvas: HTMLCanvasElement, label: string, opts: TankOp
 		tail.rotation.x = -Math.PI / 2.6;
 		tail.position.set(0, 0.2, -0.6);
 		duck.add(body, head, beak, tail);
-		addFloater(duck, { fx: 0.62, z: -2.2, r: 0.7, lift: 0.1, follow: 0.8, yaw: -0.8 });
+		addFloater(duck, {
+			fx: 0.62,
+			z: -2.2,
+			r: 0.7,
+			density: 0.5,
+			ey: 0.36,
+			comY: -0.12,
+			yaw: -0.8,
+			cols: [
+				[-0.3, -0.4],
+				[0.3, -0.4],
+				[-0.3, 0.4],
+				[0.3, 0.4]
+			]
+		});
 	}
 
 	// Message in a bottle.
@@ -602,7 +724,21 @@ export function startTank(canvas: HTMLCanvasElement, label: string, opts: TankOp
 		const note = new Mesh(new CylinderGeometry(0.1, 0.1, 0.6, 12), std('#fef3c7', 0.9));
 		bottle.add(note, bodyB, shoulder, neck, cork);
 		const base = new Quaternion().setFromAxisAngle(new Vector3(0, 0, 1), Math.PI / 2 - 0.12);
-		addFloater(bottle, { fx: -0.3, z: -4.2, r: 0.75, lift: 0.02, base });
+		// Glass with air inside: about half under.
+		addFloater(bottle, {
+			fx: -0.3,
+			z: -4.2,
+			r: 0.75,
+			density: 0.72,
+			ey: 0.22,
+			base,
+			cols: [
+				[-0.4, -0.12],
+				[-0.4, 0.12],
+				[0.45, -0.1],
+				[0.45, 0.1]
+			]
+		});
 	}
 
 	// Beach ball.
@@ -619,14 +755,41 @@ export function startTank(canvas: HTMLCanvasElement, label: string, opts: TankOp
 		const tex = new CanvasTexture(c);
 		tex.colorSpace = SRGBColorSpace;
 		const ball = new Mesh(new SphereGeometry(0.55, 32, 20), std('#ffffff', 0.3, { map: tex }));
-		addFloater(ball, { fx: 0.78, z: -4.6, r: 0.6, lift: 0.32, rolls: true });
+		// Mostly air: rides high and skittish.
+		addFloater(ball, {
+			fx: 0.78,
+			z: -4.6,
+			r: 0.6,
+			density: 0.28,
+			ey: 0.55,
+			cols: [
+				[-0.28, -0.28],
+				[0.28, -0.28],
+				[-0.28, 0.28],
+				[0.28, 0.28]
+			]
+		});
 	}
 
 	// Safety sausage (a diver's surface marker buoy).
 	{
 		const smb = new Mesh(new CapsuleGeometry(0.2, 1.5, 8, 16), std('#f97316', 0.5));
 		const base = new Quaternion().setFromAxisAngle(new Vector3(0, 0, 1), Math.PI / 2);
-		addFloater(smb, { fx: 0.15, z: -5.3, r: 0.95, lift: 0.04, base, yaw: 0.6 });
+		addFloater(smb, {
+			fx: 0.15,
+			z: -5.3,
+			r: 0.95,
+			density: 0.6,
+			ey: 0.2,
+			base,
+			yaw: 0.6,
+			cols: [
+				[-0.7, -0.1],
+				[-0.7, 0.1],
+				[0.7, -0.1],
+				[0.7, 0.1]
+			]
+		});
 	}
 
 	// ── Animals underneath (loaded in the background; the tank works without them) ──
@@ -785,13 +948,65 @@ export function startTank(canvas: HTMLCanvasElement, label: string, opts: TankOp
 		}
 	}
 	// ── Simulation ────────────────────────────────────────────────────────────────
-	const up = new Vector3(0, 1, 0);
-	const n = new Vector3();
-	const qAlign = new Quaternion();
-	const qYaw = new Quaternion();
-	const qRoll = new Quaternion();
-	const identity = new Quaternion();
-	const rollAxis = new Vector3();
+	const pw = new Vector3();
+	const rel = new Vector3();
+	const vp = new Vector3();
+	const nrm = new Vector3();
+	const force = new Vector3();
+	const torque = new Vector3();
+	const tmpT = new Vector3();
+	const dq = new Quaternion();
+	/** Water drag on a submerged column, per unit of buoyancy (1/s). */
+	const DRAG_UP = 0.06;
+	const DRAG_ALONG = 0.035;
+	/** How much a bobbing column shoves water aside (rings around things that bob). */
+	const WAKE = 0.05;
+
+	function floaterStep(f: Floater, dt: number) {
+		force.set(0, -G, 0);
+		torque.set(0, 0, 0);
+		let wet = 0;
+		const lift = G / f.density / f.cols.length;
+		for (const col of f.cols) {
+			rel.copy(col).applyQuaternion(f.q);
+			pw.copy(rel).add(f.pos);
+			const h = surfaceAt(pw.x, pw.z);
+			const sub = Math.min(1, Math.max(0, (h - (pw.y - f.ey)) / (2 * f.ey)));
+			if (sub <= 0) continue;
+			wet += sub / f.cols.length;
+			// Buoyancy acts across the surface, so things slide down the slopes of waves.
+			const e = 0.25;
+			nrm
+				.set(
+					surfaceAt(pw.x - e, pw.z) - surfaceAt(pw.x + e, pw.z),
+					2 * e,
+					surfaceAt(pw.x, pw.z - e) - surfaceAt(pw.x, pw.z + e)
+				)
+				.normalize();
+			tmpT.copy(nrm).multiplyScalar(lift * sub);
+			// Drag against the water around this column (which flows, but doesn't sink).
+			vp.copy(f.spin).cross(rel).add(f.vel);
+			const [fx, fz] = flowAt(pw.x, pw.z);
+			tmpT.x += (fx - vp.x) * lift * sub * DRAG_ALONG;
+			tmpT.y += -vp.y * lift * sub * DRAG_UP;
+			tmpT.z += (fz - vp.z) * lift * sub * DRAG_ALONG;
+			force.add(tmpT);
+			torque.add(rel.clone().cross(tmpT));
+			// A column moving down pushes water out of the way, one moving up lets it back.
+			displace(pw.x, pw.z, -vp.y * sub * dt * WAKE, 0.45);
+		}
+		f.vel.addScaledVector(force, dt);
+		f.vel.multiplyScalar(Math.exp(-0.15 * dt)); // air
+		f.pos.addScaledVector(f.vel, dt);
+		f.spin.addScaledVector(torque, dt / f.inertia);
+		f.spin.multiplyScalar(Math.exp(-(0.2 + 2.5 * wet) * dt));
+		const angle = f.spin.length() * dt;
+		if (angle > 1e-6) {
+			dq.setFromAxisAngle(tmpT.copy(f.spin).normalize(), angle);
+			f.q.premultiply(dq).normalize();
+		}
+		return wet;
+	}
 
 	let clock = 0;
 	function step(dt: number) {
@@ -802,94 +1017,63 @@ export function startTank(canvas: HTMLCanvasElement, label: string, opts: TankOp
 		push(swellX * dt, swellZ * dt);
 		simulateWater(dt);
 
-		// Floaters: bob on the local surface and drift with the water's flow.
-		const follow = 1 - Math.exp(-3.5 * dt);
+		// Floaters, in small steps: a beach ball's bob is quick.
+		const n = Math.ceil(dt / (1 / 180));
 		for (const f of floaters) {
-			const s = surfaceAt(f.x, f.z) + f.lift;
-			const e = 0.3;
-			const sx = (surfaceAt(f.x + e, f.z) - surfaceAt(f.x - e, f.z)) / (2 * e);
-			const sz = (surfaceAt(f.x, f.z + e) - surfaceAt(f.x, f.z - e)) / (2 * e);
-			const wasUnder = f.y < s - 0.3;
-			// Buoyancy below the waterline, gravity above it, water drag on the bob.
-			const ay = f.y < s ? 160 * (s - f.y) - 20 * f.vy : -G * 0.5;
-			f.vy += ay * dt;
-			f.y += f.vy * dt;
-			const [fx, fz] = flowAt(f.x, f.z);
-			f.vx += (fx - f.vx) * follow - sx * G * 0.03 * dt;
-			f.vz += (fz - f.vz) * follow - sz * G * 0.03 * dt;
-			f.x += f.vx * dt;
-			f.z += f.vz * dt;
-			if (f.dunked && wasUnder && f.y >= s - 0.3 && f.vy > 0) {
+			let wet = 0;
+			for (let k = 0; k < n; k++) wet = floaterStep(f, dt / n);
+			if (f.dunked && wet < 0.9 && f.vel.y > 0) {
 				f.dunked = false;
-				splash(f.x, f.z, 0.25, 0.6);
-				throwSpray(f.x, f.z, 10, 0.8);
+				splash(f.pos.x, f.pos.z, 0.3, 0.6);
+				throwSpray(f.pos.x, f.pos.z, 10, 0.8);
 			}
-
 			// The tank's walls (the sides are the screen's edges).
 			const minZ = -TD + f.r;
 			const maxZ = -f.r * 0.6;
-			if (f.z < minZ) {
-				f.z = minZ;
-				f.vz = Math.abs(f.vz) * 0.3;
+			if (f.pos.z < minZ || f.pos.z > maxZ) {
+				f.pos.z = Math.min(maxZ, Math.max(minZ, f.pos.z));
+				f.vel.z *= -0.3;
 			}
-			if (f.z > maxZ) {
-				f.z = maxZ;
-				f.vz = -Math.abs(f.vz) * 0.3;
+			const side = halfWAt(f.pos.z) - f.r * 0.9;
+			if (Math.abs(f.pos.x) > side) {
+				f.pos.x = Math.sign(f.pos.x) * side;
+				f.vel.x *= -0.3;
 			}
-			const side = halfWAt(f.z) - f.r * 0.9;
-			if (Math.abs(f.x) > side) {
-				f.x = Math.sign(f.x) * side;
-				f.vx = -Math.sign(f.x) * Math.abs(f.vx) * 0.3;
-			}
-
-			f.wy *= Math.exp(-0.6 * dt);
-			f.yaw += f.wy * dt;
-
-			n.set(-sx, 1, -sz).normalize();
-			qAlign.setFromUnitVectors(up, n);
-			if (f.rolls) {
-				const speed = Math.hypot(f.vx, f.vz);
-				if (speed > 0.01) {
-					rollAxis.set(f.vz, 0, -f.vx).normalize();
-					qRoll.setFromAxisAngle(rollAxis, (speed * dt) / f.r);
-					f.base.premultiply(qRoll);
-				}
-				f.obj.quaternion.copy(f.base);
-			} else {
-				qYaw.setFromAxisAngle(up, f.yaw);
-				f.obj.quaternion.copy(identity).slerp(qAlign, f.follow).multiply(qYaw).multiply(f.base);
-			}
-			f.obj.position.set(f.x, f.y, f.z);
 		}
+		settle();
 		// Floaters bump into each other.
 		for (let a = 0; a < floaters.length; a++)
 			for (let b = a + 1; b < floaters.length; b++) {
 				const A = floaters[a];
 				const B = floaters[b];
-				const ddx = B.x - A.x;
-				const ddz = B.z - A.z;
+				const ddx = B.pos.x - A.pos.x;
+				const ddz = B.pos.z - A.pos.z;
 				const d = Math.hypot(ddx, ddz) || 0.001;
 				const overlap = A.r + B.r - d;
 				if (overlap > 0) {
 					const ux = ddx / d;
 					const uz = ddz / d;
-					A.x -= (ux * overlap) / 2;
-					A.z -= (uz * overlap) / 2;
-					B.x += (ux * overlap) / 2;
-					B.z += (uz * overlap) / 2;
-					const rel = (B.vx - A.vx) * ux + (B.vz - A.vz) * uz;
-					if (rel < 0) {
-						A.vx += rel * ux * 0.6;
-						A.vz += rel * uz * 0.6;
-						B.vx -= rel * ux * 0.6;
-						B.vz -= rel * uz * 0.6;
+					A.pos.x -= (ux * overlap) / 2;
+					A.pos.z -= (uz * overlap) / 2;
+					B.pos.x += (ux * overlap) / 2;
+					B.pos.z += (uz * overlap) / 2;
+					const relV = (B.vel.x - A.vel.x) * ux + (B.vel.z - A.vel.z) * uz;
+					if (relV < 0) {
+						A.vel.x += relV * ux * 0.6;
+						A.vel.z += relV * uz * 0.6;
+						B.vel.x -= relV * ux * 0.6;
+						B.vel.z -= relV * uz * 0.6;
 						// A glancing knock sets them turning.
-						const spin = ((B.vx - A.vx) * uz - (B.vz - A.vz) * ux) * 0.15;
-						A.wy += spin;
-						B.wy -= spin;
+						const turn = ((B.vel.x - A.vel.x) * uz - (B.vel.z - A.vel.z) * ux) * 0.3;
+						A.spin.y += turn;
+						B.spin.y -= turn;
 					}
 				}
 			}
+		for (const f of floaters) {
+			f.body.position.copy(f.pos);
+			f.body.quaternion.copy(f.q);
+		}
 
 		for (let i = 0; i < BUBBLES; i++) {
 			const x = bubblePos[i * 3];
@@ -955,7 +1139,7 @@ export function startTank(canvas: HTMLCanvasElement, label: string, opts: TankOp
 		ndc.set((e.clientX / innerWidth) * 2 - 1, -(e.clientY / innerHeight) * 2 + 1);
 		ray.setFromCamera(ndc, camera);
 		const objs = ray.intersectObjects(
-			floaters.map((f) => f.obj),
+			floaters.map((f) => f.body),
 			true
 		);
 		if (objs.length) return { floater: objs[0].object.userData.floater as Floater };
@@ -967,11 +1151,12 @@ export function startTank(canvas: HTMLCanvasElement, label: string, opts: TankOp
 		if (!target) return;
 		if (target.floater) {
 			const f = target.floater;
-			f.vy -= 9;
+			f.vel.y -= 7;
 			f.dunked = true;
-			f.wy += (Math.random() - 0.5) * 3;
-			splash(f.x, f.z, 0.45, 0.7);
-			throwSpray(f.x, f.z, 18, 1);
+			f.spin.x += (Math.random() - 0.5) * 4;
+			f.spin.z += (Math.random() - 0.5) * 4;
+			splash(f.pos.x, f.pos.z, 0.4, 0.7);
+			throwSpray(f.pos.x, f.pos.z, 18, 1);
 		} else if (target.point) {
 			splash(target.point.x, target.point.z, 0.6, 0.6);
 			throwSpray(target.point.x, target.point.z, 14, 0.9);
@@ -1001,6 +1186,8 @@ export function startTank(canvas: HTMLCanvasElement, label: string, opts: TankOp
 			step(Math.min(dt, 1 / 30));
 		}
 		time.value = t / 1000;
+		ripplesA.offset.set(time.value * 0.031, time.value * 0.019);
+		ripplesB.offset.set(-time.value * 0.023, time.value * 0.034);
 		for (const m of mixers) m.update(dt);
 		for (const s of swimmers) {
 			const p = s.path(t / 1000);
